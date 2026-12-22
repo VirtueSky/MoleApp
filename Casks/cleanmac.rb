@@ -1,7 +1,7 @@
 # Generated from packaging/cleanmac.rb.template by .github/workflows/cask.yml. Do not edit.
 cask "cleanmac" do
-  version "1.0.3"
-  sha256 "b5ed21f0a1f85d479ae128f6f643c16779096cb6891ea44ff08cc60a290eff71"
+  version "1.1.0"
+  sha256 "b184b4d6c920711bd9cd49642532490e814ca35244270171bc513870fa5e0223"
 
   url "https://github.com/VirtueSky/MoleApp/releases/download/#{version}/CleanMac_#{version}_aarch64.dmg"
   name "CleanMac"
