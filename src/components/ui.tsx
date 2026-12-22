@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { errorText } from "../services/engine";
 
 export function Page({ title, subtitle, action, children }: { title: string; subtitle: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -21,24 +22,37 @@ export function Meter({ value, label }: { value: number; label: string }) {
   );
 }
 
-export const Notice = ({ children }: { children: ReactNode }) => (
-  <div role="status" className="card solid grid min-h-40 place-items-center p-8 text-center muted">{children}</div>
+/** Decorative illustration; the text beside it carries the meaning. */
+export const Art = ({ src, size = 128 }: { src: string; size?: number }) => (
+  <img src={src} alt="" width={size} height={size} draggable={false} />
+);
+
+export const Notice = ({ children, art }: { children: ReactNode; art?: string }) => (
+  <div role="status" className="card solid grid min-h-40 place-items-center p-8 text-center muted">
+    <div className="grid justify-items-center gap-4">{art && <Art src={art} />}<div>{children}</div></div>
+  </div>
 );
 
 type Load<T> = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; data: T };
 
-/** Runs `load` once on mount and renders its loading, error and ready states. */
-export function Loaded<T>({ load, children }: { load: () => Promise<T>; children: (data: T) => ReactNode }) {
+/** Runs `load` whenever it changes. `wrap` frames the loading and error states. */
+export function Loaded<T>({ load, children, wrap = body => body }: {
+  load: () => Promise<T>; children: (data: T) => ReactNode; wrap?: (body: ReactNode) => ReactNode;
+}) {
   const [result, setResult] = useState<Load<T>>({ state: "loading" });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    setResult({ state: "loading" });
     load().then(
       data => { if (active) setResult({ state: "ready", data }); },
-      error => { if (active) setResult({ state: "error", message: String(error) }); },
+      error => { if (active) setResult({ state: "error", message: errorText(error) }); },
     );
     return () => { active = false; };
-  }, [load]);
-  if (result.state === "loading") return <Notice>Đang tải…</Notice>;
-  if (result.state === "error") return <Notice>Không tải được dữ liệu. {result.message}</Notice>;
+  }, [load, attempt]);
+  if (result.state === "loading") return wrap(<Notice>Đang tải…</Notice>);
+  if (result.state === "error") return wrap(
+    <Notice><p>Không tải được dữ liệu. {result.message}</p><button className="pill mt-3" onClick={() => setAttempt(n => n + 1)}>Thử lại</button></Notice>,
+  );
   return children(result.data);
 }

@@ -1,0 +1,37 @@
+{
+  "output": "design/art/done.png",
+  "quality": "high",
+  "request_size": "1024x1024",
+  "canvas": {
+    "width": 512,
+    "height": 512,
+    "fit": "contain",
+    "background": "transparent",
+    "trim": true,
+    "padding": 16
+  },
+  "transparency": {
+    "method": "auto"
+  },
+  "prompt": {
+    "request": "A round glass medallion with a bold check mark",
+    "style": "polished 3D illustration of a single isolated object, frosted liquid glass, blue, teal and soft violet palette, minimal, rounded",
+    "lighting": "soft top light, crisp edge highlights, gentle inner depth",
+    "details": [
+      "thick teal to mint glass disc",
+      "bold white check mark in the center",
+      "two small sparkles",
+      "compact centered composition, every part close together"
+    ],
+    "negative": [
+      "text",
+      "letters",
+      "logos",
+      "watermark",
+      "animals",
+      "computers",
+      "drop shadow outside the object",
+      "background scenery"
+    ]
+  }
+}

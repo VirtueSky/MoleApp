@@ -71,6 +71,8 @@ jobs:
           "$engine/analyze-go" --json "$PWD/src" | jq -e '.scan_status == "complete" and (.entries | length > 0)'
           /bin/bash "$engine/history.sh" --json | jq -e '.sessions | type == "array"'
           /bin/bash "$engine/uninstall.sh" --list < /dev/null | jq -e 'length > 0'
+      - name: Check that only approved items are removed
+        run: node scripts/test-bridge.mjs src-tauri/resources/mole
       - run: npm run build
       - run: cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml

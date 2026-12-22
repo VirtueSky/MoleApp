@@ -1,0 +1,36 @@
+{
+  "output": "design/art/developer.png",
+  "quality": "high",
+  "request_size": "1024x1024",
+  "canvas": {
+    "width": 512,
+    "height": 512,
+    "fit": "contain",
+    "background": "transparent",
+    "trim": true,
+    "padding": 16
+  },
+  "transparency": {
+    "method": "auto"
+  },
+  "prompt": {
+    "request": "A glass folder holding a stack of translucent blocks",
+    "style": "polished 3D illustration of a single isolated object, frosted liquid glass, blue, teal and soft violet palette, minimal, rounded",
+    "lighting": "soft top light, crisp edge highlights, gentle inner depth",
+    "details": [
+      "rounded blue translucent folder, slightly open",
+      "three small rounded cubes in teal and violet rising out of it",
+      "compact centered composition, every part close together"
+    ],
+    "negative": [
+      "text",
+      "letters",
+      "logos",
+      "watermark",
+      "animals",
+      "computers",
+      "drop shadow outside the object",
+      "background scenery"
+    ]
+  }
+}

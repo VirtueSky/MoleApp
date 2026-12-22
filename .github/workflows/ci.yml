@@ -1,4 +1,4 @@
-# Quick source checks only. The app is built solely by release.yml, on a version tag.
+# Source checks only. The app is built solely by release.yml, on a version tag.
 name: Checks
 on:
   pull_request:
@@ -20,3 +20,16 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # macOS Bash 3.2 reads a non-ASCII character right after $name as part of the name.
+      - run: |
+          perl -ne 'if (/\$\w+[\x80-\xff]/) { print "$ARGV: $_"; $bad = 1 } END { exit($bad // 0) }' install.sh src-tauri/resources/bridge.sh
+  # Runs the real engine in throwaway home folders: only approved items may disappear.
+  engine:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: recursive, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: node scripts/test-bridge.mjs

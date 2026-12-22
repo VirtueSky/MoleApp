@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AppWindow, ChartPie, Code, History as HistoryIcon, LayoutDashboard, Settings as SettingsIcon, Sparkles, Zap } from "lucide-react";
-import { Apps, Disk, History, Planned, Settings } from "./features/Lists";
+import { Apps, Disk, History, Settings } from "./features/Lists";
+import { Developer, Optimize, SmartClean } from "./features/Modules";
 import { Overview } from "./features/Overview";
-import { SmartClean } from "./features/SmartClean";
 import { isDemo } from "./services/engine";
 
 const pages = [
@@ -17,8 +17,15 @@ const pages = [
 ] as const;
 type PageId = (typeof pages)[number]["id"];
 
+/** These stay mounted after the first visit, so a scan or removal in progress is never lost. */
+const kept: Partial<Record<PageId, ReactNode>> = {
+  clean: <SmartClean />, disk: <Disk />, apps: <Apps />, optimize: <Optimize />, developer: <Developer />,
+};
+
 export function App() {
   const [page, setPage] = useState<PageId>(() => pages.find(p => p.id === location.hash.slice(1))?.id ?? "overview");
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set([page]));
+  const go = (id: PageId) => { setPage(id); setVisited(old => new Set(old).add(id)); };
   return (
     <div className={`flex h-full ${isDemo ? "demo" : ""}`}>
       <aside className="sidebar flex w-56 shrink-0 flex-col px-3 pb-4">
@@ -26,20 +33,16 @@ export function App() {
         <div data-tauri-drag-region className="h-14 shrink-0" />
         <nav aria-label="Điều hướng chính" className="space-y-1">
           {pages.map(({ id, label, icon: Icon }) => (
-            <button key={id} className="nav" aria-current={page === id ? "page" : undefined} onClick={() => setPage(id)}><Icon size={17} />{label}</button>
+            <button key={id} className="nav" aria-current={page === id ? "page" : undefined} onClick={() => go(id)}><Icon size={17} />{label}</button>
           ))}
         </nav>
         {isDemo && <p className="mt-auto px-2 text-xs muted">Bản xem thử, dữ liệu mẫu</p>}
       </aside>
       <main className="min-w-0 flex-1">
-        {page === "overview" && <Overview onClean={() => setPage("clean")} />}
-        {page === "clean" && <SmartClean />}
-        {page === "disk" && <Disk />}
-        {page === "apps" && <Apps />}
-        {page === "optimize" && <Planned title="Tối ưu" detail="Bạn sẽ chọn được từng tác vụ bảo trì trước khi chạy." />}
-        {page === "developer" && <Planned title="Nhà phát triển" detail="Dọn artifact dự án, bộ cài cũ và mã Intel dư thừa." />}
+        {page === "overview" && <Overview onClean={() => go("clean")} />}
         {page === "history" && <History />}
         {page === "settings" && <Settings />}
+        {Object.entries(kept).map(([id, content]) => visited.has(id) && <div key={id} className="h-full" hidden={page !== id}>{content}</div>)}
       </main>
     </div>
   );

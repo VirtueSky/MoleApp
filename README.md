@@ -5,9 +5,23 @@ CleanMac là dự án độc lập, không phải sản phẩm chính thức c�
 
 Yêu cầu: Apple Silicon, macOS 26 trở lên.
 
-## Trạng thái
+## Chức năng
 
-Đang phát triển. App hiện chỉ đọc dữ liệu; chưa có chức năng nào xóa file.
+- **Tổng quan:** CPU, bộ nhớ, ổ đĩa, mạng theo thời gian thực.
+- **Dọn thông minh:** quét, xem, chọn từng mục rồi mới xóa.
+- **Phân tích ổ đĩa:** mở từng thư mục, chuyển mục không cần vào Thùng rác.
+- **Ứng dụng:** gỡ ứng dụng cùng các file còn sót bạn chọn.
+- **Nhà phát triển:** dọn file build của dự án cũ và bộ cài đã tải.
+- **Tối ưu:** chạy từng tác vụ bảo trì.
+- **Lịch sử:** dùng chung nhật ký với Mole CLI.
+
+Chưa hỗ trợ: mục cần quyền admin, `brew cleanup`, gỡ ứng dụng cài bằng Homebrew, và xóa mã Intel (`mo slim`).
+
+### Cách app giữ an toàn khi xóa
+
+App không sửa Mole mà chạy qua `src-tauri/resources/bridge.sh`. Với việc dọn dẹp, engine luôn ở chế độ xem trước, kể cả lúc xóa.
+Một mục chỉ bị xóa thật khi engine tìm lại đúng đường dẫn đó, mọi kiểm tra an toàn của Mole đều qua, và cả đường dẫn lẫn inode khớp với mục bạn đã chọn.
+`scripts/test-bridge.mjs` kiểm tra điều này với engine thật trên macOS.
 
 ## Cài đặt
 
@@ -41,7 +55,7 @@ npm run tauri dev                    # cần Mac và Rust
 ## Phát hành
 
 App chỉ được build khi push tag phiên bản (`1.0.1` hoặc `v1.0.1`), và tag phải khớp `version` trong `src-tauri/tauri.conf.json`.
-Push code hoặc mở PR chỉ chạy type-check và test. Khi chưa có secret của Apple, bản phát hành chưa được notarize.
+Push code hoặc mở PR chỉ chạy type-check và test, gồm cả test engine trên máy macOS. Khi chưa có secret của Apple, bản phát hành chưa được notarize.
 
 1. Để notarize (không bắt buộc): tạo environment `release` với các secret `APPLE_CERTIFICATE` (file .p12 dạng base64), `APPLE_CERTIFICATE_PASSWORD`,
    `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific password), `APPLE_TEAM_ID`.

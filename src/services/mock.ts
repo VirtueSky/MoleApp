@@ -1,4 +1,4 @@
-import type { AnalyzeResult, HistoryResult, InstalledApp, ScanPlan, StatusSnapshot } from "./types";
+import type { AnalyzeResult, HistoryResult, InstalledApp, Module, OptimizeResult, OptimizeTask, Report, ScanItem, ScanPlan, StatusSnapshot } from "./types";
 
 const GB = 1e9;
 const MB = 1e6;
@@ -21,19 +21,70 @@ export function mockStatus(tick: number): StatusSnapshot {
   };
 }
 
-export const mockScan: ScanPlan = {
-  schemaVersion: 1, scanId: "demo",
-  items: [
-    { id: "1", category: "Ứng dụng", label: "Bộ nhớ đệm Slack", displayPath: "~/Library/Caches/com.tinyspeck.slackmacgap", bytes: 1.24 * GB, risk: "low", requiresElevation: false, deletionMode: "permanent" },
-    { id: "2", category: "Ứng dụng", label: "Bộ nhớ đệm Spotify", displayPath: "~/Library/Caches/com.spotify.client", bytes: 2.1 * GB, risk: "low", requiresElevation: false, deletionMode: "permanent" },
-    { id: "3", category: "Trình duyệt", label: "Bộ nhớ đệm Chrome", displayPath: "~/Library/Caches/Google/Chrome", bytes: 890 * MB, risk: "low", requiresElevation: false, deletionMode: "permanent" },
-    { id: "4", category: "Nhà phát triển", label: "Xcode DerivedData", displayPath: "~/Library/Developer/Xcode/DerivedData", bytes: 7.6 * GB, risk: "medium", requiresElevation: false, deletionMode: "permanent" },
-    { id: "5", category: "Nhà phát triển", label: "Bộ nhớ đệm npm", displayPath: "~/.npm/_cacache", bytes: 640 * MB, risk: "low", requiresElevation: false, deletionMode: "permanent" },
-    { id: "6", category: "Hệ thống", label: "Nhật ký hệ thống", displayPath: "/private/var/log", bytes: null, risk: "medium", requiresElevation: true, deletionMode: "permanent" },
+type Row = [category: string, label: string, path: string, bytes: number | null, over?: Partial<ScanItem>];
+const samples: Record<Module, Row[]> = {
+  clean: [
+    ["User essentials", "User app cache", "~/Library/Caches/com.tinyspeck.slackmacgap", 1.24 * GB],
+    ["User essentials", "User app cache", "~/Library/Caches/Figma", 310 * MB],
+    ["User essentials", "old-video.mov", "~/.Trash/old-video.mov", 1.8 * GB, { risk: "medium" }],
+    ["Browsers", "Chrome cache", "~/Library/Caches/Google/Chrome/Default/Cache", 890 * MB],
+    ["Developer tools", "Xcode derived data", "~/Library/Developer/Xcode/DerivedData/App-abc", 7.6 * GB],
+    ["Developer tools", "npm cache", "~/.npm/_cacache", 640 * MB],
+    ["App leftovers", "com.example.removed", "~/Library/Caches/com.example.removed", 45 * MB, { risk: "medium" }],
+    ["Browsers", "Chrome old versions", "/Applications/Google Chrome.app/Contents/Frameworks/140", 520 * MB, { deletable: false, selected: false }],
+  ],
+  purge: [
+    ["~/Developer/shop", "node_modules", "~/Developer/shop/node_modules", 1.1 * GB],
+    ["~/Developer/shop", ".next", "~/Developer/shop/.next", 240 * MB],
+    ["~/Developer/engine", "target", "~/Developer/engine/target", 3.4 * GB],
+  ],
+  installer: [
+    ["Downloads", "Figma.dmg", "~/Downloads/Figma.dmg", 210 * MB, { risk: "medium", selected: false }],
+    ["Desktop", "Xcode_27.xip", "~/Desktop/Xcode_27.xip", 3.1 * GB, { risk: "medium", selected: false }],
+  ],
+  uninstall: [
+    ["app", "Slack", "/Applications/Slack.app", 298 * MB],
+    ["leftover", "com.tinyspeck.slackmacgap", "~/Library/Caches/com.tinyspeck.slackmacgap", 1.24 * GB],
+    ["data", "com.tinyspeck.slackmacgap", "~/Library/Containers/com.tinyspeck.slackmacgap", null, { risk: "medium" }],
+    ["system", "com.slack.helper", "/Library/LaunchDaemons/com.slack.helper.plist", 4000, { deletable: false, selected: false }],
   ],
 };
+export const mockScan = (module: Module): ScanPlan => ({
+  schemaVersion: 1, scanId: "demo", complete: true, notes: module === "uninstall" ? [{ code: "running", text: "" }] : [],
+  items: samples[module].map(([category, label, displayPath, bytes, over], id) => ({
+    id, path: displayPath, displayPath, category, label, bytes, risk: "low", deletable: true, selected: true,
+    deletionMode: module === "clean" || module === "purge" ? "permanent" : "trash", ...over,
+  })),
+});
+export function mockReport(plan: ScanPlan, ids: number[]): Report {
+  const chosen = plan.items.filter(i => ids.includes(i.id));
+  const [kept, ...gone] = chosen.length > 1 ? chosen : [undefined, ...chosen];
+  return {
+    removed: gone.length, removedBytes: gone.reduce((n, i) => n + (i?.bytes ?? 0), 0), hasUnknownSize: false,
+    permanent: chosen[0]?.deletionMode === "permanent", complete: true, cancelled: false, notes: [],
+    kept: kept ? [{ displayPath: kept.displayPath, reason: "changed" }] : [],
+  };
+}
+export const mockTrash = (_path: string): Report =>
+  ({ removed: 1, removedBytes: 1 * GB, hasUnknownSize: false, permanent: false, complete: true, kept: [], notes: [] });
 
-export const mockAnalyze: AnalyzeResult = {
+export const mockTasks: OptimizeTask[] = [
+  { id: "cache_refresh", name: "Finder Cache Refresh", description: "", needsAdmin: false },
+  { id: "saved_state_cleanup", name: "App State Cleanup", description: "", needsAdmin: false },
+  { id: "login_items_audit", name: "Login Items", description: "", needsAdmin: false },
+  { id: "network_optimization", name: "Network Cache Refresh", description: "", needsAdmin: true },
+];
+export const mockOptimize = (tasks: string[]): OptimizeResult =>
+  ({ cancelled: false, results: tasks.map((id, i) => ({ id, outcome: i ? "unchanged" : "applied", detail: "Xem thử, chưa thay đổi gì" })) });
+
+export const mockAnalyze = (path = "~"): AnalyzeResult => path === "~" ? home : {
+  path, scan_status: "complete", total_size: 21 * GB,
+  entries: [
+    { name: "Project", path: `${path}/Project`, size: 20 * GB, is_dir: true },
+    { name: "archive.zip", path: `${path}/archive.zip`, size: 1 * GB, is_dir: false },
+  ],
+};
+const home: AnalyzeResult = {
   path: "~", scan_status: "complete", total_size: 212 * GB,
   entries: [
     { name: "Library", path: "~/Library", size: 86 * GB, is_dir: true },

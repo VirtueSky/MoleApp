@@ -14,17 +14,19 @@ use std::{
 use serde_json::Value;
 use tauri::{AppHandle, Manager, ipc::Channel};
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub enum Tool {
     WatchStatus,
-    AnalyzeHome,
+    /// The folder must come from home or from an earlier result.
+    Analyze(PathBuf),
     ListApps,
     History,
 }
 
 impl Tool {
-    /// Every engine invocation the app can make. None of these can delete.
-    fn command(self, root: &Path, home: &Path) -> Command {
+    /// The engine programs the app starts directly. None of these can delete;
+    /// everything else goes through bridge.sh.
+    fn command(self, root: &Path) -> Command {
         let script = |name: &str, args: &[&str]| {
             let mut command = Command::new("/bin/bash");
             command.arg(root.join("bin").join(name)).args(args);
@@ -36,9 +38,9 @@ impl Tool {
                 command.args(["--watch", "--interval", "1s"]);
                 command
             }
-            Tool::AnalyzeHome => {
+            Tool::Analyze(folder) => {
                 let mut command = Command::new(root.join("bin/analyze-go"));
-                command.arg("--json").arg(home);
+                command.arg("--json").arg(folder);
                 command
             }
             Tool::ListApps => script("uninstall.sh", &["--list"]),
@@ -48,16 +50,30 @@ impl Tool {
 }
 
 fn prepare(app: &AppHandle, tool: Tool) -> Result<Command, String> {
-    let root: PathBuf = app.path().resource_dir().map_err(|e| e.to_string())?.join("resources/mole");
-    let home = app.path().home_dir().map_err(|e| e.to_string())?;
-    let mut command = tool.command(&root, &home);
-    isolate(&mut command, &home);
+    let mut command = tool.command(&resources(app)?.join("mole"));
+    isolate(&mut command, &home(app)?);
+    Ok(command)
+}
+
+pub fn home(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().home_dir().map_err(|e| e.to_string())
+}
+
+fn resources(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app.path().resource_dir().map_err(|e| e.to_string())?.join("resources"))
+}
+
+/// bridge.sh is the only way the app can change anything on disk.
+pub fn bridge(app: &AppHandle, mode: &str, module: &str, args: &[String]) -> Result<Command, String> {
+    let resources = resources(app)?;
+    let mut command = Command::new("/bin/bash");
+    command.arg(resources.join("bridge.sh")).arg(resources.join("mole")).args([mode, module]).args(args);
     Ok(command)
 }
 
 /// Apps opened from Finder get a minimal PATH, and inherited MOLE_* variables
 /// could change what the engine does, so the environment is built from scratch.
-fn isolate(command: &mut Command, home: &Path) {
+pub fn isolate(command: &mut Command, home: &Path) {
     let kept: Vec<(&str, OsString)> = ["USER", "LOGNAME", "TMPDIR"]
         .into_iter()
         .filter_map(|name| std::env::var_os(name).map(|value| (name, value)))
@@ -75,7 +91,7 @@ fn isolate(command: &mut Command, home: &Path) {
 }
 
 /// Stops the child and everything it started, then reaps it.
-fn kill_tree(child: &mut Child) {
+pub fn kill_tree(child: &mut Child) {
     // SAFETY: the child leads its own process group and has not been reaped.
     unsafe { libc::killpg(child.id() as libc::pid_t, libc::SIGKILL) };
     let _ = child.wait();
@@ -186,9 +202,9 @@ mod tests {
 
     #[test]
     fn engine_commands_never_reach_a_destructive_entry_point() {
-        let (root, home) = (Path::new("/engine"), Path::new("/Users/me"));
+        let root = Path::new("/engine");
         let line = |tool: Tool| {
-            let command = tool.command(root, home);
+            let command = tool.command(root);
             std::iter::once(command.get_program())
                 .chain(command.get_args())
                 .map(|part| part.to_string_lossy().into_owned())
@@ -196,7 +212,7 @@ mod tests {
                 .join(" ")
         };
         assert_eq!(line(Tool::WatchStatus), "/engine/bin/status-go --watch --interval 1s");
-        assert_eq!(line(Tool::AnalyzeHome), "/engine/bin/analyze-go --json /Users/me");
+        assert_eq!(line(Tool::Analyze("/Users/me".into())), "/engine/bin/analyze-go --json /Users/me");
         assert_eq!(line(Tool::ListApps), "/bin/bash /engine/bin/uninstall.sh --list");
         assert_eq!(line(Tool::History), "/bin/bash /engine/bin/history.sh --json --limit 100");
     }

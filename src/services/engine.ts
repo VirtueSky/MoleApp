@@ -1,28 +1,59 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
-import { mockAnalyze, mockApps, mockHistory, mockScan, mockStatus } from "./mock";
-import type { AnalyzeResult, HistoryResult, InstalledApp, ScanPlan, StatusSnapshot } from "./types";
+import * as mock from "./mock";
+import type { AnalyzeResult, HistoryResult, InstalledApp, Module, OptimizeResult, OptimizeTask, Progress, Report, ScanPlan, StatusSnapshot } from "./types";
 
 /** True in a plain browser, where every value is sample data. */
 export const isDemo = !isTauri();
 
-const call = <T,>(command: string, sample: T, args?: Record<string, unknown>): Promise<T> =>
-  isDemo ? Promise.resolve(sample) : invoke<T>(command, args);
+type OnProgress = (progress: Progress) => void;
 
-export const listApps = () => call<InstalledApp[]>("list_apps", mockApps);
-export const getHistory = () => call<HistoryResult>("get_history", mockHistory);
-export const analyzeHome = () => call<AnalyzeResult>("analyze_home", mockAnalyze);
+function call<T>(command: string, sample: () => T, args: Record<string, unknown> = {}, onProgress?: OnProgress): Promise<T> {
+  if (isDemo) return new Promise(done => setTimeout(() => done(sample()), 300));
+  if (onProgress) {
+    const progress = new Channel<Progress>();
+    progress.onmessage = onProgress;
+    return invoke<T>(command, { ...args, progress });
+  }
+  return invoke<T>(command, args);
+}
 
-/** The engine has no structured clean scan yet, so a real build must refuse. */
-export async function scanClean(): Promise<ScanPlan> {
-  if (!isDemo) throw new Error("Chưa hỗ trợ: engine cần bản vá scan có cấu trúc.");
-  return mockScan;
+export const listApps = () => call<InstalledApp[]>("list_apps", () => mock.mockApps);
+export const getHistory = () => call<HistoryResult>("get_history", () => mock.mockHistory);
+export const analyze = (path?: string) => call<AnalyzeResult>("analyze", () => mock.mockAnalyze(path), { path: path ?? null });
+export const trashItem = (path: string) => call<Report>("trash", () => mock.mockTrash(path), { path }, () => {});
+
+export const scan = (module: Module, target: string | undefined, onProgress: OnProgress) =>
+  call<ScanPlan>("scan", () => mock.mockScan(module), { module, target: target ?? null }, onProgress);
+export const apply = (module: Module, plan: ScanPlan, ids: number[], onProgress: OnProgress) =>
+  call<Report>("apply", () => mock.mockReport(plan, ids), { module, scanId: plan.scanId, ids }, onProgress);
+export const cancelJob = () => call<void>("cancel", () => undefined);
+
+export const optimizeTasks = () => call<OptimizeTask[]>("optimize_tasks", () => mock.mockTasks);
+export const optimize = (tasks: string[], onProgress: OnProgress) =>
+  call<OptimizeResult>("optimize", () => mock.mockOptimize(tasks), { tasks }, onProgress);
+
+export const reveal = (path: string) => call<void>("reveal", () => undefined, { path });
+export const hasFullDiskAccess = () => call<boolean>("full_disk_access", () => false);
+export const openPage = (page: "full-disk-access" | "releases") => call<void>("open_page", () => undefined, { page });
+
+const errors: Record<string, string> = {
+  busy: "Một tác vụ khác đang chạy. Hãy đợi tác vụ đó xong rồi thử lại.",
+  cancelled: "Đã dừng quét.",
+  stale_scan: "Kết quả quét không còn dùng được. Hãy quét lại.",
+  invalid_selection: "Lựa chọn không hợp lệ. Hãy quét lại.",
+  unknown_path: "Mục này không còn trong danh sách. Hãy tải lại.",
+};
+export function errorText(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  if (text.startsWith("timeout")) return "Engine chạy quá lâu nên đã bị dừng.";
+  return errors[text] ?? `Engine báo lỗi. ${text}`;
 }
 
 export function watchStatus(onValue: (s: StatusSnapshot) => void, onError: (e: string) => void): () => void {
   if (isDemo) {
     let tick = 0;
-    onValue(mockStatus(tick));
-    const timer = setInterval(() => onValue(mockStatus(++tick)), 1000);
+    onValue(mock.mockStatus(tick));
+    const timer = setInterval(() => onValue(mock.mockStatus(++tick)), 1000);
     return () => clearInterval(timer);
   }
   let active = true;

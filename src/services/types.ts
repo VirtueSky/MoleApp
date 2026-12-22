@@ -26,10 +26,21 @@ export interface HistorySession {
 }
 export interface HistoryResult { sessions: HistorySession[] }
 
-// CleanMac contract for the engine patch (schemaVersion 1).
-export type Risk = "low" | "medium" | "high";
+// Contract with src-tauri/src/plan.rs and commands.rs.
+export type Module = "clean" | "purge" | "installer" | "uninstall";
+export type Risk = "low" | "medium";
 export interface ScanItem {
-  id: string; category: string; label: string; displayPath: string; bytes: number | null;
-  risk: Risk; requiresElevation: boolean; deletionMode: "trash" | "permanent";
+  id: number; path: string; displayPath: string; category: string; label: string; bytes: number | null;
+  risk: Risk; deletable: boolean; selected: boolean; deletionMode: "trash" | "permanent";
 }
-export interface ScanPlan { schemaVersion: 1; scanId: string; items: ScanItem[] }
+export interface Note { code: string; text: string }
+export interface ScanPlan { schemaVersion: 1; scanId: string; complete: boolean; notes: Note[]; items: ScanItem[] }
+export interface Report {
+  removed: number; removedBytes: number; hasUnknownSize: boolean; permanent: boolean; complete: boolean; cancelled?: boolean;
+  kept: { displayPath: string; reason: string }[]; notes: Note[];
+}
+export interface Progress { count: number; bytes: number; text: string | null }
+
+export interface OptimizeTask { id: string; name: string; description: string; needsAdmin: boolean }
+export type Outcome = "applied" | "unchanged" | "skipped" | "unavailable" | "attention" | "failed";
+export interface OptimizeResult { results: { id: string; outcome: Outcome; detail: string }[]; cancelled: boolean }
