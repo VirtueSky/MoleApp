@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { version } from "../../package.json";
 import { AppWindow, Folder, File, Search } from "lucide-react";
 import { Loaded, Meter, Notice, Page } from "../components/ui";
 import { analyzeHome, getHistory, listApps } from "../services/engine";
@@ -34,7 +35,7 @@ export function Apps() {
             <div className="row" key={a.path}><AppWindow size={20} color="var(--accent)" />
               <span className="min-w-0 flex-1"><span className="block font-medium">{a.name}</span><span className="block truncate text-xs muted">{a.bundle_id}</span></span>
               <span className="tag muted">{a.source}</span><span className="w-20 text-right font-semibold">{a.size}</span>
-              <button className="pill" disabled title="Có trong v0.2">Gỡ</button></div>
+              <button className="pill" disabled title="Sắp có">Gỡ</button></div>
           ))}</div>
         );
       }}</Loaded>
@@ -64,11 +65,11 @@ export const History = () => (
 );
 
 export const Planned = ({ title, detail }: { title: string; detail: string }) => (
-  <Page title={title} subtitle="Có trong v0.2"><Notice>{detail}</Notice></Page>
+  <Page title={title} subtitle="Sắp có"><Notice>{detail}</Notice></Page>
 );
 
 export const Settings = () => (
-  <Page title="Cài đặt" subtitle="CleanMac 0.1.0 · GPL-3.0">
+  <Page title="Cài đặt" subtitle={`CleanMac ${version} · GPL-3.0`}>
     <div className="card solid overflow-hidden">
       <div className="row"><span className="flex-1"><b className="block">Giao diện</b><span className="muted">Theo thiết lập sáng, tối và độ trong suốt của macOS</span></span></div>
       <div className="row"><span className="flex-1"><b className="block">Engine</b><span className="muted">Dùng Mole CLI mã nguồn mở. CleanMac không phải sản phẩm chính thức của Mole.</span></span></div>

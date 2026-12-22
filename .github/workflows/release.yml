@@ -1,9 +1,9 @@
-# The only workflow that builds the app. It runs when a v* tag is pushed.
+# The only workflow that builds the app. It runs when a version tag is pushed: 1.0.1 or v1.0.1.
 # With Apple secrets: signed, notarized, cask included. Without: internal test build.
 name: Release
 on:
   push:
-    tags: ["v*"]
+    tags: ["[0-9]*", "v[0-9]*"]
 permissions:
   contents: read
 jobs:
@@ -25,7 +25,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           version="$(jq -r .version src-tauri/tauri.conf.json)"
-          [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match app version $version"; exit 1; }
+          [[ "${GITHUB_REF_NAME#v}" == "$version" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match app version $version"; exit 1; }
           missing=()
           for name in CERTIFICATE IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
             [[ -n "${!name}" ]] || missing+=("$name")
@@ -98,7 +98,7 @@ jobs:
           spctl --assess --type execute --verbose "$mount/CleanMac.app"
           xcrun stapler validate "$mount/CleanMac.app"
           hdiutil detach "$mount"
-          node scripts/render-cask.mjs out/*.dmg out/cleanmac.rb
+          node scripts/render-cask.mjs out/*.dmg out/cleanmac.rb "$GITHUB_REF_NAME"
           ruby -c out/cleanmac.rb
       - name: Create a draft release
         env:

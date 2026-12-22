@@ -27,12 +27,12 @@ npm run tauri dev                    # cần Mac và Rust
 
 ## Phát hành
 
-App chỉ được build khi push tag `v<version>`, và tag phải khớp `version` trong `src-tauri/tauri.conf.json`.
+App chỉ được build khi push tag phiên bản (`1.0.1` hoặc `v1.0.1`), và tag phải khớp `version` trong `src-tauri/tauri.conf.json`.
 Push code hoặc mở PR chỉ chạy type-check và test. Khi chưa có secret của Apple, tag tạo bản thử nội bộ chưa notarize và không có cask.
 
 1. Tạo environment `release` với các secret `APPLE_CERTIFICATE` (file .p12 dạng base64), `APPLE_CERTIFICATE_PASSWORD`,
    `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific password), `APPLE_TEAM_ID`.
-2. Push tag `v<version>`. Workflow ký, notarize và tạo bản nháp kèm `cleanmac.rb`.
+2. Push tag phiên bản. Workflow ký, notarize và tạo bản nháp kèm `cleanmac.rb`.
 3. Thử DMG trên máy sạch, publish bản nháp, rồi chép `cleanmac.rb` vào `Casks/` của repo `VirtueSky/homebrew-tap`.
 
 ## Giấy phép

@@ -2,7 +2,7 @@ cask "cleanmac" do
   version "{{version}}"
   sha256 "{{sha256}}"
 
-  url "https://github.com/VirtueSky/MoleApp/releases/download/v#{version}/CleanMac_#{version}_aarch64.dmg"
+  url "https://github.com/VirtueSky/MoleApp/releases/download/{{tag}}/CleanMac_#{version}_aarch64.dmg"
   name "CleanMac"
   desc "Review and clean caches, inspect disk usage and monitor system health"
   homepage "https://github.com/VirtueSky/MoleApp"

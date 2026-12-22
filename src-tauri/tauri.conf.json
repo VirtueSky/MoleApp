@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "CleanMac",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "identifier": "io.github.virtuesky.cleanmac",
   "build": {
     "beforeDevCommand": "npm run dev",
