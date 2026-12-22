@@ -53,7 +53,7 @@ main() {
   expected=${expected#sha256:}
   [ "${#expected}" -eq 64 ] || die "Bản $tag không có mã SHA-256 nên không cài."
 
-  echo "Đang tải CleanMac $version…"
+  echo "Đang tải CleanMac ${version}…"
   curl -fL --progress-bar "$url" -o "$TMP/$name" || die "Tải file thất bại."
   [ "$(shasum -a 256 "$TMP/$name" | awk '{print $1}')" = "$expected" ] || die "Mã SHA-256 không khớp, đã hủy cài đặt."
 
