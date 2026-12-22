@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { lstatSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 const engine = resolve(process.argv[2] ?? "vendor/mole");
@@ -14,7 +14,9 @@ const identify = path => ({ path, identity: `inode:${lstatSync(path).dev}:${lsta
 
 /** A home folder of its own for each module, so the checks can run side by side. */
 function sandbox() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "cleanmac-bridge-")));
+  // Not in the temp folder: Mole allows any removal below /private/var/folders,
+  // so its protection rules would never be tested there.
+  const root = realpathSync(mkdtempSync(join(homedir(), "cleanmac-bridge-")));
   const home = join(root, "home");
   const trash = join(root, "trash");
   for (const dir of [home, trash]) mkdirSync(dir);
@@ -121,7 +123,8 @@ step("installer moves only the approved file to the Trash", async ({ root, home,
 step("trash moves only the approved file and refuses protected ones", async ({ root, home, put, run, testTrash }) => {
   const [file, other] = ["big.bin", "other.bin"].map(name => put(`Movies/${name}`));
   const keychain = put("Library/Keychains/login.keychain-db");
-  const apply = await run("apply", "trash", [], [identify(file), { path: other, identity: "inode:1:1" }, identify(keychain)], testTrash);
+  const folders = ["Library", "Library/Keychains", "Movies"].map(name => join(home, name));
+  const apply = await run("apply", "trash", [], [identify(file), { path: other, identity: "inode:1:1" }, ...[keychain, ...folders].map(identify)], testTrash);
   assert.deepEqual(apply.removed, [file]);
   assert.ok(has(other) && has(keychain));
 });

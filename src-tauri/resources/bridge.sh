@@ -309,7 +309,19 @@ case "$CM_MODULE" in
         cm_load_approved
         cm_no_admin
         cm_need mole_delete mole_deletion_identity
+        # The engine protects ~/Library/Keychains and the like, but not the
+        # folders that hold them, nor the standard folders of the account.
+        cm_is_home_folder() {
+            case "$1" in
+                "$HOME" | "$HOME"/Library | "$HOME"/Applications | "$HOME"/Desktop | "$HOME"/Documents | "$HOME"/Downloads | \
+                    "$HOME"/Movies | "$HOME"/Music | "$HOME"/Pictures | "$HOME"/Public | "$HOME"/.Trash) return 0 ;;
+                "$HOME"/Library/*/*) return 1 ;;
+                "$HOME"/Library/*) return 0 ;;
+            esac
+            return 1
+        }
         while IFS= read -r -d '' _ && IFS= read -r -d '' cm_path; do
+            if cm_is_home_folder "$cm_path"; then cm_emit S "$cm_path" refused; continue; fi
             cm_approved "$cm_path" || continue
             cm_expected="$(mole_deletion_identity "$cm_path")" || { cm_emit S "$cm_path" changed; continue; }
             if [[ ! -L "$cm_path" && "inode:${cm_expected%:*}" != "$CM_IDENTITY" ]]; then
