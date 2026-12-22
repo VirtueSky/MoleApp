@@ -141,10 +141,10 @@ impl StatusWatch {
         // Killing the child closes the pipe, which ends this thread.
         thread::spawn(move || {
             for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-                if let Ok(value) = serde_json::from_str(&line) {
-                    if channel.send(value).is_err() {
-                        break;
-                    }
+                if let Ok(value) = serde_json::from_str(&line)
+                    && channel.send(value).is_err()
+                {
+                    break;
                 }
             }
         });
