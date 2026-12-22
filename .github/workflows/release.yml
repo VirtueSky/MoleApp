@@ -9,7 +9,8 @@ permissions:
   contents: read
 jobs:
   release:
-    runs-on: macos-26
+    # Intel builds the Apple Silicon app: GitHub's arm64 macOS machines are often full.
+    runs-on: macos-26-intel
     environment: release
     permissions:
       contents: write
@@ -67,13 +68,19 @@ jobs:
       - name: Check the engine's read-only JSON
         run: |
           engine=src-tauri/resources/mole/bin
-          "$engine/status-go" --json | jq -e '.health_score >= 0 and .cpu.core_count > 0'
-          "$engine/analyze-go" --json "$PWD/src" | jq -e '.scan_status == "complete" and (.entries | length > 0)'
+          # Same source built for this machine, which cannot run the shipped arm64 tools.
+          for tool in status analyze; do
+            [[ "$(lipo -archs "$engine/$tool-go")" == arm64 ]]
+            CGO_ENABLED=0 go -C vendor/mole build -trimpath -o "$RUNNER_TEMP/$tool-go" "./cmd/$tool"
+          done
+          "$RUNNER_TEMP/status-go" --json | jq -e '.health_score >= 0 and .cpu.core_count > 0'
+          "$RUNNER_TEMP/analyze-go" --json "$PWD/src" | jq -e '.scan_status == "complete" and (.entries | length > 0)'
           /bin/bash "$engine/history.sh" --json | jq -e '.sessions | type == "array"'
           /bin/bash "$engine/uninstall.sh" --list < /dev/null | jq -e 'length > 0'
       - name: Check that only approved items are removed
         run: node scripts/test-bridge.mjs src-tauri/resources/mole
       - run: npm run build
+      - run: rustup target add aarch64-apple-darwin
       - run: cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - name: Build, sign and notarize
@@ -90,6 +97,11 @@ jobs:
         run: npm run tauri -- build --target aarch64-apple-darwin
       - name: Collect the build
         run: |
+          app=src-tauri/target/aarch64-apple-darwin/release/bundle/macos/CleanMac.app
+          for file in "$app"/Contents/MacOS/* "$app"/Contents/Resources/resources/mole/bin/*-go; do
+            [[ "$(lipo -archs "$file")" == arm64 ]] || { echo "::error::$file is not arm64"; exit 1; }
+          done
+          codesign --verify --deep --strict "$app"
           mkdir out
           cp src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg src-tauri/Cargo.lock out/
       - name: Verify notarization

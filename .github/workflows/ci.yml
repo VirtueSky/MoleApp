@@ -25,7 +25,8 @@ jobs:
           perl -ne 'if (/\$\w+[\x80-\xff]/) { print "$ARGV: $_"; $bad = 1 } END { exit($bad // 0) }' install.sh src-tauri/resources/bridge.sh
   # Runs the real engine in throwaway home folders: only approved items may disappear.
   engine:
-    runs-on: macos-26
+    # Intel: GitHub's arm64 macOS machines are often full, and jobs wait or get cancelled.
+    runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
