@@ -1,0 +1,11 @@
+{
+  "model": "gpt-image-2.5-sunburst",
+  "assets": [
+    { "id": "icon-a-sweep", "size": "1024x1024", "background": "transparent", "out": "design/icons/icon-a-sweep.png",
+      "prompt": "macOS app icon, rounded-square tile centered with an even transparent margin. Frosted translucent glass tile in blue to teal. One bold abstract sweeping arc of clear glass leaving a clean bright trail. Soft top light, crisp edge highlights, gentle depth, very simple silhouette readable at 16 pixels. No text, no letters, no logos, no animals, no computer." },
+    { "id": "icon-b-drop", "size": "1024x1024", "background": "transparent", "out": "design/icons/icon-b-drop.png",
+      "prompt": "macOS app icon, rounded-square tile centered with an even transparent margin. Pale icy glass tile. One large smooth water droplet of thick clear glass with a small four-point sparkle inside, blue to mint refraction. Soft top light, crisp edge highlights, very simple silhouette readable at 16 pixels. No text, no letters, no logos, no animals, no computer." },
+    { "id": "icon-c-rings", "size": "1024x1024", "background": "transparent", "out": "design/icons/icon-c-rings.png",
+      "prompt": "macOS app icon, rounded-square tile centered with an even transparent margin. Deep indigo translucent glass tile. Two concentric thick glass rings like a storage gauge, the outer ring partly open, glowing teal to violet, with a small bright sphere in the center. Soft top light, crisp edge highlights, very simple silhouette readable at 16 pixels. No text, no letters, no logos, no animals, no computer." }
+  ]
+}

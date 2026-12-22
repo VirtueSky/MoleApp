@@ -1,0 +1,30 @@
+cask "cleanmac" do
+  version "{{version}}"
+  sha256 "{{sha256}}"
+
+  url "https://github.com/VirtueSky/MoleApp/releases/download/v#{version}/CleanMac_#{version}_aarch64.dmg"
+  name "CleanMac"
+  desc "Review and clean caches, inspect disk usage and monitor system health"
+  homepage "https://github.com/VirtueSky/MoleApp"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  depends_on arch: :arm64
+  depends_on macos: ">= :tahoe"
+
+  app "CleanMac.app"
+
+  uninstall quit: "io.github.virtuesky.cleanmac"
+
+  # ~/.config/mole and ~/Library/Logs/mole stay: the Mole CLI shares them.
+  zap trash: [
+    "~/Library/Application Support/io.github.virtuesky.cleanmac",
+    "~/Library/Caches/io.github.virtuesky.cleanmac",
+    "~/Library/Preferences/io.github.virtuesky.cleanmac.plist",
+    "~/Library/Saved Application State/io.github.virtuesky.cleanmac.savedState",
+    "~/Library/WebKit/io.github.virtuesky.cleanmac",
+  ]
+end

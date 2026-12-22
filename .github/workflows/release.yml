@@ -1,0 +1,111 @@
+# The only workflow that builds the app. It runs when a v* tag is pushed.
+# With Apple secrets: signed, notarized, cask included. Without: internal test build.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: macos-26
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: recursive, persist-credentials: false }
+      - name: Check the version and choose the signing mode
+        id: mode
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          version="$(jq -r .version src-tauri/tauri.conf.json)"
+          [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match app version $version"; exit 1; }
+          missing=()
+          for name in CERTIFICATE IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            [[ -n "${!name}" ]] || missing+=("$name")
+          done
+          if [[ ${#missing[@]} -eq 0 ]]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [[ ${#missing[@]} -eq 5 ]]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Apple secrets: building an internal test version without notarization"
+          else
+            echo "::error::Incomplete Apple secrets, missing: ${missing[*]}"; exit 1
+          fi
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-go@v7
+        with: { go-version-file: vendor/mole/go.mod, cache: false }
+      - run: npm ci
+      - run: npm test
+      - name: Import the Developer ID certificate
+        if: steps.mode.outputs.signed == 'true'
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 24)"
+          base64 --decode <<< "$CERTIFICATE" > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/certificate.p12"
+      - name: Prepare the pinned engine
+        env: { APPLE_SIGNING_IDENTITY: "${{ secrets.APPLE_SIGNING_IDENTITY }}" }
+        run: node scripts/prepare-engine.mjs
+      - name: Check the engine's read-only JSON
+        run: |
+          engine=src-tauri/resources/mole/bin
+          "$engine/status-go" --json | jq -e '.health_score >= 0 and .cpu.core_count > 0'
+          "$engine/analyze-go" --json "$PWD/src" | jq -e '.scan_status == "complete" and (.entries | length > 0)'
+          /bin/bash "$engine/history.sh" --json | jq -e '.sessions | type == "array"'
+          /bin/bash "$engine/uninstall.sh" --list < /dev/null | jq -e 'length > 0'
+      - run: npm run build
+      - run: cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Build, sign and notarize
+        if: steps.mode.outputs.signed == 'true'
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: npm run tauri -- build --target aarch64-apple-darwin
+      - name: Build the internal test version
+        if: steps.mode.outputs.signed == 'false'
+        env: { APPLE_SIGNING_IDENTITY: "-" }
+        run: npm run tauri -- build --target aarch64-apple-darwin
+      - name: Collect the build
+        run: |
+          mkdir out
+          cp src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg src-tauri/Cargo.lock out/
+      - name: Verify notarization and render the cask
+        if: steps.mode.outputs.signed == 'true'
+        run: |
+          mount="$RUNNER_TEMP/dmg"
+          hdiutil attach out/*.dmg -nobrowse -readonly -mountpoint "$mount"
+          codesign --verify --deep --strict "$mount/CleanMac.app"
+          spctl --assess --type execute --verbose "$mount/CleanMac.app"
+          xcrun stapler validate "$mount/CleanMac.app"
+          hdiutil detach "$mount"
+          node scripts/render-cask.mjs out/*.dmg out/cleanmac.rb
+          ruby -c out/cleanmac.rb
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ steps.mode.outputs.signed }}
+        run: |
+          title="CleanMac $GITHUB_REF_NAME"
+          flags=()
+          if [[ "$SIGNED" != "true" ]]; then title+=" (internal test, not notarized)"; flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" out/* --draft --verify-tag --title "$title" --generate-notes ${flags[@]+"${flags[@]}"}
