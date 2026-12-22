@@ -1,0 +1,37 @@
+# Points Casks/cleanmac.rb at the newest published release. Builds nothing.
+name: Update cask
+on:
+  workflow_call:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update-cask
+jobs:
+  cask:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - name: Render the cask
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          read -r tag digest < <(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '
+            [.[] | select(.draft | not)][0] // empty
+            | .tag_name as $tag
+            | "CleanMac_\($tag | ltrimstr("v"))_aarch64.dmg" as $dmg
+            | .assets[] | select(.name == $dmg) | "\($tag) \(.digest)"') ||
+            { echo "::error::The newest published release has no CleanMac DMG"; exit 1; }
+          node scripts/render-cask.mjs "$tag" "$digest"
+          ruby -c Casks/cleanmac.rb
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Commit it to main
+        run: |
+          git add Casks/cleanmac.rb
+          if git diff --cached --quiet; then echo "Already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: update cask to $TAG"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -9,11 +9,24 @@ Yêu cầu: Apple Silicon, macOS 26 trở lên.
 
 Đang phát triển. App hiện chỉ đọc dữ liệu; chưa có chức năng nào xóa file.
 
-## Cài đặt (khi có bản phát hành đầu tiên)
+## Cài đặt
+
+Chọn một trong hai cách.
 
 ```bash
-brew install --cask virtuesky/tap/cleanmac
+curl -fsSL https://raw.githubusercontent.com/VirtueSky/MoleApp/main/install.sh | bash
 ```
+
+Hoặc bằng Homebrew:
+
+```bash
+brew tap virtuesky/cleanmac https://github.com/VirtueSky/MoleApp
+brew install --cask virtuesky/cleanmac/cleanmac
+```
+
+**Cập nhật:** chạy lại lệnh `curl`, hoặc `brew update && brew upgrade --cask cleanmac` nếu cài bằng Homebrew.
+
+Các bản hiện tại chưa được Apple notarize. Cả hai cách đều kiểm tra SHA-256 và để app mở được mà không qua bước kiểm tra của Gatekeeper.
 
 ## Phát triển
 
@@ -28,12 +41,11 @@ npm run tauri dev                    # cần Mac và Rust
 ## Phát hành
 
 App chỉ được build khi push tag phiên bản (`1.0.1` hoặc `v1.0.1`), và tag phải khớp `version` trong `src-tauri/tauri.conf.json`.
-Push code hoặc mở PR chỉ chạy type-check và test. Khi chưa có secret của Apple, tag tạo bản thử nội bộ chưa notarize và không có cask.
+Push code hoặc mở PR chỉ chạy type-check và test. Khi chưa có secret của Apple, bản phát hành chưa được notarize.
 
-1. Tạo environment `release` với các secret `APPLE_CERTIFICATE` (file .p12 dạng base64), `APPLE_CERTIFICATE_PASSWORD`,
+1. Để notarize (không bắt buộc): tạo environment `release` với các secret `APPLE_CERTIFICATE` (file .p12 dạng base64), `APPLE_CERTIFICATE_PASSWORD`,
    `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific password), `APPLE_TEAM_ID`.
-2. Push tag phiên bản. Workflow ký, notarize và tạo bản nháp kèm `cleanmac.rb`.
-3. Thử DMG trên máy sạch, publish bản nháp, rồi chép `cleanmac.rb` vào `Casks/` của repo `VirtueSky/homebrew-tap`.
+2. Push tag phiên bản. Workflow build, publish release công khai ngay, rồi tự cập nhật `Casks/cleanmac.rb` trên `main`.
 
 ## Giấy phép
 

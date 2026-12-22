@@ -1,5 +1,6 @@
 # The only workflow that builds the app. It runs when a version tag is pushed: 1.0.1 or v1.0.1.
-# With Apple secrets: signed, notarized, cask included. Without: internal test build.
+# With Apple secrets: signed and notarized. Without: ad-hoc signed.
+# The release is public at once, then cask.yml updates the Homebrew cask.
 name: Release
 on:
   push:
@@ -34,7 +35,7 @@ jobs:
             echo "signed=true" >> "$GITHUB_OUTPUT"
           elif [[ ${#missing[@]} -eq 5 ]]; then
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::No Apple secrets: building an internal test version without notarization"
+            echo "::warning::No Apple secrets: this release will not be notarized"
           else
             echo "::error::Incomplete Apple secrets, missing: ${missing[*]}"; exit 1
           fi
@@ -81,7 +82,7 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: npm run tauri -- build --target aarch64-apple-darwin
-      - name: Build the internal test version
+      - name: Build without notarization
         if: steps.mode.outputs.signed == 'false'
         env: { APPLE_SIGNING_IDENTITY: "-" }
         run: npm run tauri -- build --target aarch64-apple-darwin
@@ -89,7 +90,7 @@ jobs:
         run: |
           mkdir out
           cp src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg src-tauri/Cargo.lock out/
-      - name: Verify notarization and render the cask
+      - name: Verify notarization
         if: steps.mode.outputs.signed == 'true'
         run: |
           mount="$RUNNER_TEMP/dmg"
@@ -98,14 +99,17 @@ jobs:
           spctl --assess --type execute --verbose "$mount/CleanMac.app"
           xcrun stapler validate "$mount/CleanMac.app"
           hdiutil detach "$mount"
-          node scripts/render-cask.mjs out/*.dmg out/cleanmac.rb "$GITHUB_REF_NAME"
-          ruby -c out/cleanmac.rb
-      - name: Create a draft release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           SIGNED: ${{ steps.mode.outputs.signed }}
         run: |
-          title="CleanMac $GITHUB_REF_NAME"
-          flags=()
-          if [[ "$SIGNED" != "true" ]]; then title+=" (internal test, not notarized)"; flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" out/* --draft --verify-tag --title "$title" --generate-notes ${flags[@]+"${flags[@]}"}
+          notes=""
+          if [[ "$SIGNED" != "true" ]]; then notes="This build is not notarized by Apple."; fi
+          gh release create "$GITHUB_REF_NAME" out/* --verify-tag --latest --title "CleanMac $GITHUB_REF_NAME" --notes "$notes" --generate-notes
+  # Called directly: a release created with the workflow token starts no other workflow.
+  cask:
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/cask.yml

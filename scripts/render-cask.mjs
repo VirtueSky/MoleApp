@@ -1,14 +1,14 @@
-// Usage: node scripts/render-cask.mjs <file.dmg> <output.rb> <tag>
-import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { basename } from "node:path";
+// Writes Casks/cleanmac.rb. Usage: node scripts/render-cask.mjs <tag> <sha256>
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const [dmg, out, tag] = process.argv.slice(2);
-const { version } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
-if (!dmg || !out || !tag) throw new Error("Usage: render-cask.mjs <file.dmg> <output.rb> <tag>");
-if (tag.replace(/^v/, "") !== version) throw new Error(`Tag ${tag} does not match version ${version}`);
-if (basename(dmg) !== `CleanMac_${version}_aarch64.dmg`) throw new Error(`Unexpected DMG name: ${basename(dmg)}`);
-const sha256 = createHash("sha256").update(readFileSync(dmg)).digest("hex");
-writeFileSync(out, readFileSync("packaging/cleanmac.rb.template", "utf8").replace("{{version}}", version).replace("{{sha256}}", sha256)
+const [tag = "", digest = ""] = process.argv.slice(2);
+const sha256 = digest.replace(/^sha256:/, "");
+if (!/^v?\d+\.\d+\.\d+$/.test(tag)) throw new Error(`Invalid version tag: ${tag}`);
+if (!/^[a-f0-9]{64}$/.test(sha256)) throw new Error(`Invalid SHA-256: ${digest}`);
+
+mkdirSync("Casks", { recursive: true });
+writeFileSync("Casks/cleanmac.rb", readFileSync("packaging/cleanmac.rb.template", "utf8")
+  .replace("{{version}}", tag.replace(/^v/, ""))
+  .replace("{{sha256}}", sha256)
   .replace("{{tag}}", tag.startsWith("v") ? "v#{version}" : "#{version}"));
-console.log(`Wrote ${out} for ${version}`);
+console.log(`Casks/cleanmac.rb now points at ${tag}`);
