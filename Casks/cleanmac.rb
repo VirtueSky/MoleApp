@@ -1,7 +1,7 @@
 # Generated from packaging/cleanmac.rb.template by .github/workflows/cask.yml. Do not edit.
 cask "cleanmac" do
-  version "1.2.2"
-  sha256 "cbebd53ffeee23859bfc89a822f9a868ec9fd67f75e97e8e27f4c7500198a9dd"
+  version "1.3.0"
+  sha256 "2cca5086d390bee166dd39c8afd1e666a977715a77a82d7c4aacfeaf8b2d9932"
 
   url "https://github.com/VirtueSky/MoleApp/releases/download/#{version}/CleanMac_#{version}_aarch64.dmg"
   name "CleanMac"
@@ -25,6 +25,7 @@ cask "cleanmac" do
   # ~/.config/mole and ~/Library/Logs/mole stay: the Mole CLI shares them.
   zap trash: [
     "~/Library/Application Support/io.github.virtuesky.cleanmac",
+    "~/Library/LaunchAgents/io.github.virtuesky.cleanmac.plist",
     "~/Library/Caches/io.github.virtuesky.cleanmac",
     "~/Library/Preferences/io.github.virtuesky.cleanmac.plist",
     "~/Library/Saved Application State/io.github.virtuesky.cleanmac.savedState",
