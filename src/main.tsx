@@ -1,6 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { applyAppearance, loadAppearance } from "./services/appearance";
 import "./styles.css";
+
+// Before the first paint, so the window never flashes in the other theme.
+applyAppearance(loadAppearance());
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
