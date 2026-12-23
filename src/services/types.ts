@@ -5,12 +5,33 @@ export interface StatusSnapshot {
   health_score: number;
   health_score_msg: string;
   hardware: { model: string; cpu_model: string; total_ram: string; os_version: string };
-  cpu: { usage: number; load1: number; core_count: number };
-  memory: { used: number; total: number; used_percent: number; pressure: string };
-  disks: { mount: string; used: number; total: number; used_percent: number; external: boolean }[] | null;
+  cpu: {
+    usage: number; per_core: number[] | null; per_core_estimated: boolean; load1: number; load5: number; load15: number;
+    core_count: number; p_core_count: number; e_core_count: number;
+  };
+  /** An empty `pressure` or a zero `cached` means not measured. */
+  memory: {
+    used: number; total: number; available: number; used_percent: number; cached: number;
+    swap_used: number; swap_total: number; pressure: string;
+  };
+  disks: DiskStatus[] | null;
+  /** MB/s */
+  disk_io: { read_rate: number; write_rate: number };
+  batteries: BatteryStatus[] | null;
+  /** Zero means the Mac did not report it. `battery_power` is positive while discharging. */
+  thermal: { battery_temp: number; adapter_power: number; battery_power: number };
   network: { name: string; rx_rate_mbs: number; tx_rate_mbs: number }[] | null;
   trash_size: number;
   top_processes: { pid: number; name: string; cpu: number; memory_bytes?: number }[] | null;
+}
+
+export interface DiskStatus {
+  mount: string; device: string; used: number; total: number; used_percent: number; fstype: string;
+  external: boolean; smart_status: string; purgeable?: number;
+}
+/** `capacity` is the maximum charge as a percentage of the original; zero means unknown. */
+export interface BatteryStatus {
+  percent: number; status: string; time_left: string; health: string; cycle_count: number; capacity: number;
 }
 
 export interface AnalyzeEntry { name: string; path: string; size: number; is_dir: boolean }

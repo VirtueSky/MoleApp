@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSelection, formatBytes, groupItems, sizeText, summarize } from "./format";
+import { batteryState, batteryTime, defaultSelection, formatBytes, groupItems, mainBattery, sizeText, summarize } from "./format";
 import type { ScanItem } from "./types";
 
 const item = (id: number, over: Partial<ScanItem> = {}): ScanItem => ({
@@ -15,6 +15,28 @@ describe("formatBytes", () => {
     expect(formatBytes(null)).toBe("Chưa rõ");
     expect(sizeText({ bytes: 0, hasUnknownSize: true })).toBe("chưa rõ dung lượng");
     expect(sizeText({ bytes: 1500, hasUnknownSize: true })).toBe("ít nhất 1.5 KB");
+  });
+});
+
+describe("battery", () => {
+  it("translates known states and keeps unknown ones", () => {
+    expect(batteryState("AC attached")).toBe("Đang cắm nguồn, không sạc");
+    expect(batteryState("Unknown")).toBe("Chưa rõ");
+    expect(batteryState("something new")).toBe("something new");
+  });
+  it("shows a time only when macOS has an estimate", () => {
+    expect(batteryTime("5:42")).toBe("5 giờ 42 phút");
+    expect(batteryTime("0:07")).toBe("7 phút");
+    expect(batteryTime("2:00")).toBe("2 giờ");
+    expect(batteryTime("0:00")).toBeNull();
+    expect(batteryTime("")).toBeNull();
+  });
+  it("prefers the internal battery over a UPS", () => {
+    const ups = { percent: 100, status: "charged", time_left: "", health: "", cycle_count: 0, capacity: 0 };
+    const own = { ...ups, cycle_count: 143, capacity: 94 };
+    expect(mainBattery([ups, own])).toBe(own);
+    expect(mainBattery([ups])).toBe(ups);
+    expect(mainBattery(null)).toBeUndefined();
   });
 });
 

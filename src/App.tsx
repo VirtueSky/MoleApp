@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { AppWindow, ArrowDownToLine, ChartPie, Code, History as HistoryIcon, LayoutDashboard, Settings as SettingsIcon, Sparkles, Zap } from "lucide-react";
 import { Apps, Disk, History, Settings } from "./features/Lists";
 import { Developer, Optimize, SmartClean } from "./features/Modules";
-import { Overview } from "./features/Overview";
+import { Overview, type Detail } from "./features/Overview";
 import { useUpdate } from "./features/Update";
 import { isDemo } from "./services/engine";
 
@@ -26,8 +26,10 @@ const kept: Partial<Record<PageId, ReactNode>> = {
 export function App() {
   const [page, setPage] = useState<PageId>(() => pages.find(p => p.id === location.hash.slice(1))?.id ?? "overview");
   const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set([page]));
+  // Lives here so that choosing "Tổng quan" in the sidebar also leaves a detail screen.
+  const [detail, setDetail] = useState<Detail>();
   const update = useUpdate();
-  const go = (id: PageId) => { setPage(id); setVisited(old => new Set(old).add(id)); };
+  const go = (id: PageId) => { setPage(id); setDetail(undefined); setVisited(old => new Set(old).add(id)); };
   return (
     <div className={`flex h-full ${isDemo ? "demo" : ""}`}>
       <aside className="sidebar flex w-56 shrink-0 flex-col px-3 pb-4">
@@ -45,7 +47,7 @@ export function App() {
         {isDemo && <p className="px-2 text-xs muted">Bản xem thử, dữ liệu mẫu</p>}
       </aside>
       <main className="min-w-0 flex-1">
-        {page === "overview" && <Overview onClean={() => go("clean")} />}
+        {page === "overview" && <Overview detail={detail} onDetail={setDetail} onClean={() => go("clean")} onAnalyze={() => go("disk")} />}
         {page === "history" && <History />}
         {page === "settings" && <Settings update={update} />}
         {Object.entries(kept).map(([id, content]) => visited.has(id) && <div key={id} className="h-full" hidden={page !== id}>{content}</div>)}

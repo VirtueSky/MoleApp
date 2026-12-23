@@ -46,6 +46,13 @@ body { overflow: hidden; user-select: none; cursor: default; }
   backdrop-filter: blur(24px) saturate(160%);
 }
 .card.solid { background: var(--glass-solid); }
+/* The title button covers the whole card, so the card's text stays readable to VoiceOver. */
+.card.link { position: relative; transition: filter .15s; }
+.card.link:hover { filter: brightness(1.04); }
+.card.link h2 button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.card.link h2 button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.card.link h2 button:focus-visible { outline: none; }
+.card.link:has(button:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px;
   padding: 0 16px; border-radius: 999px; font-weight: 600; background: var(--glass-solid);

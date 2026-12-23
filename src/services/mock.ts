@@ -8,9 +8,21 @@ export function mockStatus(tick: number): StatusSnapshot {
   return {
     host: "MacBook Pro", uptime: "3d 4h", health_score: 92, health_score_msg: "Hệ thống hoạt động tốt",
     hardware: { model: "MacBook Pro 14-inch", cpu_model: "Apple M4 Pro", total_ram: "24GB", os_version: "macOS 27" },
-    cpu: { usage: 24 + wave * 9, load1: 2.4, core_count: 12 },
-    memory: { used: 14.8 * GB, total: 24 * GB, used_percent: 61.7 + wave, pressure: "normal" },
-    disks: [{ mount: "/", used: 338 * GB, total: 494 * GB, used_percent: 68.4, external: false }],
+    cpu: {
+      usage: 24 + wave * 9, per_core: Array.from({ length: 12 }, (_, i) => 24 + 22 * Math.sin(tick / 3 + i)), per_core_estimated: false,
+      load1: 2.4, load5: 2.9, load15: 3.1, core_count: 12, p_core_count: 8, e_core_count: 4,
+    },
+    memory: {
+      used: 14.8 * GB, total: 24 * GB, available: 9.2 * GB, used_percent: 61.7 + wave, cached: 5.3 * GB,
+      swap_used: 0.4 * GB, swap_total: 2 * GB, pressure: "normal",
+    },
+    disks: [
+      { mount: "/", device: "/dev/disk3s1s1", used: 338 * GB, total: 494 * GB, used_percent: 68.4, fstype: "apfs", external: false, smart_status: "verified", purgeable: 21 * GB },
+      { mount: "/Volumes/Backup", device: "/dev/disk5s1", used: 1210 * GB, total: 2000 * GB, used_percent: 60.5, fstype: "apfs", external: true, smart_status: "unsupported" },
+    ],
+    disk_io: { read_rate: 12.4 + wave * 6, write_rate: 4.1 - wave * 2 },
+    batteries: [{ percent: 78, status: "discharging", time_left: "5:42", health: "Good", cycle_count: 143, capacity: 94 }],
+    thermal: { battery_temp: 31.2, adapter_power: 0, battery_power: 11.8 },
     network: [{ name: "en0", rx_rate_mbs: 3.2 + wave, tx_rate_mbs: 0.6 }],
     trash_size: 1.8 * GB,
     top_processes: [

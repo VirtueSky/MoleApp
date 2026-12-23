@@ -19,7 +19,7 @@ Yêu cầu: Apple Silicon, macOS 26 trở lên.
 
 ## Chức năng
 
-- **Tổng quan:** CPU, bộ nhớ, ổ đĩa, mạng theo thời gian thực.
+- **Tổng quan:** CPU, bộ nhớ, ổ đĩa, pin, mạng theo thời gian thực. Bấm vào CPU, bộ nhớ, ổ đĩa hoặc pin để xem chi tiết.
 - **Dọn thông minh:** quét, xem, chọn từng mục rồi mới xóa.
 - **Phân tích ổ đĩa:** mở từng thư mục, chuyển mục không cần vào Thùng rác.
 - **Ứng dụng:** gỡ ứng dụng cùng các file còn sót bạn chọn.
@@ -50,7 +50,7 @@ brew tap virtuesky/cleanmac https://github.com/VirtueSky/MoleApp
 brew install --cask virtuesky/cleanmac/cleanmac
 ```
 
-**Cập nhật:** từ bản 1.2.0, app tự báo khi có bản mới. Mở **Cài đặt › Cập nhật** và bấm **Cập nhật**.
+**Cập nhật:** từ bản 1.2.1, app tự báo khi có bản mới. Mở **Cài đặt › Cập nhật** và bấm **Cập nhật**.
 Bạn vẫn có thể chạy lại lệnh `curl`, hoặc `brew update && brew upgrade --cask cleanmac` nếu cài bằng Homebrew.
 
 Các bản hiện tại chưa được Apple notarize. Cả hai cách đều kiểm tra SHA-256 và để app mở được mà không qua bước kiểm tra của Gatekeeper.
