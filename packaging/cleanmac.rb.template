@@ -25,6 +25,7 @@ cask "cleanmac" do
   # ~/.config/mole and ~/Library/Logs/mole stay: the Mole CLI shares them.
   zap trash: [
     "~/Library/Application Support/io.github.virtuesky.cleanmac",
+    "~/Library/LaunchAgents/io.github.virtuesky.cleanmac.plist",
     "~/Library/Caches/io.github.virtuesky.cleanmac",
     "~/Library/Preferences/io.github.virtuesky.cleanmac.plist",
     "~/Library/Saved Application State/io.github.virtuesky.cleanmac.savedState",

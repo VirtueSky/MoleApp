@@ -13,7 +13,7 @@
     "macOSPrivateApi": true,
     "windows": [
       {
-        "label": "main", "title": "CleanMac", "width": 1180, "height": 760, "minWidth": 960, "minHeight": 620,
+        "label": "main", "title": "CleanMac", "width": 1180, "height": 760, "minWidth": 960, "minHeight": 620, "visible": false,
         "transparent": true, "titleBarStyle": "Overlay", "hiddenTitle": true
       }
     ],

@@ -12,7 +12,7 @@ use std::{
 };
 
 use serde_json::{Value, json};
-use tauri::{AppHandle, Manager, State, ipc::Channel};
+use tauri::{AppHandle, Manager, State, WebviewWindow, ipc::Channel};
 
 use crate::{
     engine::{self, StatusWatch, Tool},
@@ -52,13 +52,13 @@ async fn json(app: AppHandle, tool: Tool, timeout: Duration) -> Result<Value, St
 // The two status commands are synchronous on purpose: Tauri then runs them in
 // call order, so a stop can never overtake the start that follows it.
 #[tauri::command]
-pub fn watch_status(app: AppHandle, watch: State<'_, StatusWatch>, channel: Channel<Value>) -> Result<(), String> {
-    watch.start(&app, channel)
+pub fn watch_status(window: WebviewWindow, watch: State<'_, StatusWatch>, channel: Channel<Value>) -> Result<(), String> {
+    watch.start(window.app_handle(), window.label(), channel)
 }
 
 #[tauri::command]
-pub fn stop_status(watch: State<'_, StatusWatch>) {
-    watch.stop();
+pub fn stop_status(window: WebviewWindow, watch: State<'_, StatusWatch>) {
+    watch.stop(window.label());
 }
 
 /// Lists a folder: home by default, otherwise one that an earlier list showed.

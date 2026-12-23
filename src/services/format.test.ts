@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batteryState, batteryTime, defaultSelection, formatBytes, groupItems, mainBattery, sizeText, summarize } from "./format";
+import { batteryState, batteryTime, defaultSelection, formatBytes, groupItems, mainBattery, mainDisk, networkRates, sizeText, summarize } from "./format";
 import type { ScanItem } from "./types";
 
 const item = (id: number, over: Partial<ScanItem> = {}): ScanItem => ({
@@ -37,6 +37,18 @@ describe("battery", () => {
     expect(mainBattery([ups, own])).toBe(own);
     expect(mainBattery([ups])).toBe(ups);
     expect(mainBattery(null)).toBeUndefined();
+  });
+});
+
+describe("overview numbers", () => {
+  it("prefers an internal disk and adds up every network interface", () => {
+    const disk = { mount: "/", device: "a", used: 1, total: 2, used_percent: 50, fstype: "apfs", external: true, smart_status: "" };
+    const own = { ...disk, external: false };
+    expect(mainDisk([disk, own])).toBe(own);
+    expect(mainDisk([disk])).toBe(disk);
+    expect(mainDisk(null)).toBeUndefined();
+    expect(networkRates([{ name: "a", rx_rate_mbs: 1, tx_rate_mbs: 2 }, { name: "b", rx_rate_mbs: 3, tx_rate_mbs: 0 }])).toEqual({ rx: 4, tx: 2 });
+    expect(networkRates(null)).toEqual({ rx: 0, tx: 0 });
   });
 });
 

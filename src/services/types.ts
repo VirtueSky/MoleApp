@@ -66,5 +66,7 @@ export interface OptimizeTask { id: string; name: string; description: string; n
 export type Outcome = "applied" | "unchanged" | "skipped" | "unavailable" | "attention" | "failed";
 export interface OptimizeResult { results: { id: string; outcome: Outcome; detail: string }[]; cancelled: boolean }
 
+export interface MenuSettings { menuBar: boolean; openAtLogin: boolean }
+
 export interface UpdateInfo { version: string }
 export interface DownloadProgress { done: number; total: number | null }

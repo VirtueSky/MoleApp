@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AppWindow, ArrowDownToLine, ChartPie, Code, History as HistoryIcon, LayoutDashboard, Settings as SettingsIcon, Sparkles, Zap } from "lucide-react";
 import { Apps, Disk, History, Settings } from "./features/Lists";
 import { Developer, Optimize, SmartClean } from "./features/Modules";
-import { Overview, type Detail } from "./features/Overview";
+import { asDetail, Overview, type Detail } from "./features/Overview";
 import { useUpdate } from "./features/Update";
-import { isDemo } from "./services/engine";
+import { isDemo, onOpenPage } from "./services/engine";
 
 const pages = [
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
@@ -30,6 +30,11 @@ export function App() {
   const [detail, setDetail] = useState<Detail>();
   const update = useUpdate();
   const go = (id: PageId) => { setPage(id); setDetail(undefined); setVisited(old => new Set(old).add(id)); };
+  useEffect(() => onOpenPage(name => {
+    const wanted = asDetail(name);
+    if (wanted) { go("overview"); setDetail(wanted); }
+    else if (name === "clean") go("clean");
+  }), []);
   return (
     <div className={`flex h-full ${isDemo ? "demo" : ""}`}>
       <aside className="sidebar flex w-56 shrink-0 flex-col px-3 pb-4">

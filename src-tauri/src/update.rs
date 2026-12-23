@@ -51,6 +51,7 @@ pub async fn install_update(app: AppHandle, version: String, progress: Channel<V
     tauri::async_runtime::spawn_blocking(move || update.install(bytes)).await.map_err(failed)?.map_err(failed)?;
     // Keep the reservation: nothing may start before the restart.
     std::mem::forget(reserved);
+    crate::menu::show_window_after_restart(&app);
     app.request_restart();
     Ok(())
 }

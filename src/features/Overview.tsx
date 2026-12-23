@@ -1,12 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ArrowDown, ArrowUp, BatteryMedium, ChevronRight, Cpu, HardDrive, MemoryStick, Network, Sparkles, type LucideIcon } from "lucide-react";
 import { Meter, Notice, Page } from "../components/ui";
-import { watchStatus } from "../services/engine";
-import { batteryState, formatBytes, mainBattery } from "../services/format";
-import type { StatusSnapshot } from "../services/types";
+import { batteryState, formatBytes, mainBattery, mainDisk, networkRates } from "../services/format";
 import { BatteryDetail, CpuDetail, DiskDetail, MemoryDetail, ProcessRows } from "./Details";
+import { useStatus } from "./useStatus";
 
-export type Detail = "cpu" | "memory" | "disk" | "battery";
+const details = ["cpu", "memory", "disk", "battery"] as const;
+export type Detail = (typeof details)[number];
+export const asDetail = (name: string) => details.find(d => d === name);
 
 function LinkCard({ icon: Icon, title, className, onOpen, children }: {
   icon: LucideIcon; title: string; className: string; onOpen: () => void; children: ReactNode;
@@ -24,22 +25,9 @@ function LinkCard({ icon: Icon, title, className, onOpen, children }: {
 export function Overview({ detail, onDetail, onClean, onAnalyze }: {
   detail: Detail | undefined; onDetail: (detail: Detail | undefined) => void; onClean: () => void; onAnalyze: () => void;
 }) {
-  const [status, setStatus] = useState<StatusSnapshot>();
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    let stop: (() => void) | undefined;
-    const sync = () => {
-      stop?.();
-      stop = document.hidden ? undefined : watchStatus(setStatus, setError);
-    };
-    sync();
-    document.addEventListener("visibilitychange", sync);
-    return () => { document.removeEventListener("visibilitychange", sync); stop?.(); };
-  }, []);
-
-  const disk = status?.disks?.find(d => !d.external) ?? status?.disks?.[0];
-  const rx = status?.network?.reduce((n, i) => n + i.rx_rate_mbs, 0) ?? 0;
-  const tx = status?.network?.reduce((n, i) => n + i.tx_rate_mbs, 0) ?? 0;
+  const { status, error } = useStatus();
+  const disk = mainDisk(status?.disks ?? null);
+  const { rx, tx } = networkRates(status?.network ?? null);
   const battery = mainBattery(status?.batteries ?? null);
 
   if (status && !error && detail) {

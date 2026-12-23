@@ -1,6 +1,7 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import * as mock from "./mock";
-import type { AnalyzeResult, HistoryResult, InstalledApp, Module, OptimizeResult, OptimizeTask, Progress, Report, ScanPlan, StatusSnapshot, UpdateInfo, DownloadProgress } from "./types";
+import type { AnalyzeResult, HistoryResult, InstalledApp, MenuSettings, Module, OptimizeResult, OptimizeTask, Progress, Report, ScanPlan, StatusSnapshot, UpdateInfo, DownloadProgress } from "./types";
 
 /** True in a plain browser, where every value is sample data. */
 export const isDemo = !isTauri();
@@ -40,6 +41,43 @@ export const checkUpdate = () => call<UpdateInfo | null>("check_update", () => m
 /** The app restarts when this succeeds. */
 export const installUpdate = (version: string, onProgress: (progress: DownloadProgress) => void) =>
   call<void, DownloadProgress>("install_update", () => undefined, { version }, onProgress);
+
+export const menuSettings = () => call<MenuSettings>("menu_settings", () => ({ menuBar: true, openAtLogin: false }));
+export const setMenuBar = (on: boolean) => call<void>("set_menu_bar", () => undefined, { on });
+export const setOpenAtLogin = (on: boolean) => call<void>("set_open_at_login", () => undefined, { on });
+
+/** True in the menu bar panel, which loads the same page as the main window. */
+export const isMenuPanel = () => isDemo ? location.hash === "#menu" : getCurrentWindow().label === "menu";
+export const openMain = (page?: string) => call<void>("open_main", () => undefined, { page: page ?? null });
+export const closePanel = () => call<void>("close_panel", () => undefined);
+export const quitApp = () => call<void>("quit", () => undefined);
+/** Reports the page the panel asked the main window to show. */
+export function onOpenPage(open: (page: string) => void): () => void {
+  if (isDemo) return () => {};
+  const listening = getCurrentWindow().listen<string>("open", e => open(e.payload));
+  return () => { void listening.then(stop => stop()); };
+}
+
+/** Reports now and after every change whether this window can be seen. */
+export function watchVisible(onChange: (visible: boolean) => void): () => void {
+  let active = true;
+  let shown = isDemo;
+  const report = () => { if (active) onChange(shown && !document.hidden); };
+  document.addEventListener("visibilitychange", report);
+  let listening: Promise<() => void> | undefined;
+  if (isDemo) report();
+  else {
+    // menu.rs hides windows instead of closing them, and says so.
+    const page = getCurrentWindow();
+    listening = page.listen<boolean>("visible", e => { shown = e.payload; report(); });
+    listening.then(() => page.isVisible()).then(visible => { shown = visible; report(); }).catch(console.error);
+  }
+  return () => {
+    active = false;
+    document.removeEventListener("visibilitychange", report);
+    void listening?.then(stop => stop());
+  };
+}
 
 const errors: Record<string, string> = {
   busy: "Một tác vụ khác đang chạy. Hãy đợi tác vụ đó xong rồi thử lại.",

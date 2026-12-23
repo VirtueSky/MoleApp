@@ -1,4 +1,4 @@
-import type { BatteryStatus, ScanItem } from "./types";
+import type { BatteryStatus, DiskStatus, ScanItem, StatusSnapshot } from "./types";
 
 /** Decimal units, matching Finder. */
 export function formatBytes(bytes: number | null): string {
@@ -30,6 +30,14 @@ export function batteryTime(left: string): string | null {
 /** The Mac's own battery. A UPS is listed too, but without cycles or capacity. */
 export const mainBattery = (batteries: BatteryStatus[] | null) =>
   batteries?.find(b => b.cycle_count > 0 || b.capacity > 0) ?? batteries?.[0];
+
+export const mainDisk = (disks: DiskStatus[] | null) => disks?.find(d => !d.external) ?? disks?.[0];
+
+/** MB/s over all interfaces. */
+export const networkRates = (network: StatusSnapshot["network"]) => ({
+  rx: network?.reduce((n, i) => n + i.rx_rate_mbs, 0) ?? 0,
+  tx: network?.reduce((n, i) => n + i.tx_rate_mbs, 0) ?? 0,
+});
 
 /** Low-risk items the engine itself would pick start selected. */
 export const defaultSelection = (items: ScanItem[]): Set<number> =>

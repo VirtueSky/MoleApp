@@ -63,6 +63,8 @@ body { overflow: hidden; user-select: none; cursor: default; }
 .pill:disabled { opacity: .45; }
 .pill.primary { background: var(--accent-fill); color: #fff; border-color: transparent; }
 .pill.danger { background: #c0262d; color: #fff; border-color: transparent; }
+/* The menu bar panel; the native glass behind it has the same corners. */
+.panel { border-radius: 20px; overflow: hidden; }
 .nav { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border-radius: 10px; text-align: left; }
 .nav:hover { background: var(--hover); }
 .nav[aria-current="page"] { background: light-dark(rgb(255 255 255 / .72), rgb(255 255 255 / .15)); font-weight: 600; }
@@ -88,7 +90,13 @@ dialog::backdrop { background: rgb(0 0 0 / .28); }
 .segments label:has(:checked) { background: var(--accent-fill); color: #fff; }
 .segments label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .segments input { position: absolute; opacity: 0; pointer-events: none; }
-input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent-fill); }
+input[type="checkbox"]:not(.switch) { width: 16px; height: 16px; accent-color: var(--accent-fill); }
+
+.switch { appearance: none; width: 38px; height: 22px; flex-shrink: 0; border-radius: 99px; background: var(--muted); transition: background .15s; }
+.switch::before { content: ""; display: block; width: 18px; height: 18px; margin: 2px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch:checked { background: var(--accent-fill); }
+.switch:checked::before { transform: translateX(16px); }
+.switch:disabled { opacity: .45; }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root, :root[data-glass] { --glass: light-dark(#fff, #26262e); --glass-solid: light-dark(#fff, #26262e); --line: light-dark(#a5a5ae, #6d6d78); }

@@ -1,12 +1,13 @@
 //! Runs the bundled Mole engine with fixed arguments and a fixed environment.
 
 use std::{
+    collections::HashMap,
     ffi::OsString,
     io::{BufRead, BufReader, Read},
     os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
-    sync::Mutex,
+    sync::{Arc, Mutex, MutexGuard},
     thread,
     time::{Duration, Instant},
 };
@@ -141,36 +142,92 @@ fn run(mut command: Command, timeout: Duration) -> Result<Vec<u8>, String> {
     Ok(stdout)
 }
 
-/// The single live `status-go --watch` process.
+/// The single live `status-go --watch` process, shared by every window that shows it.
 #[derive(Default)]
-pub struct StatusWatch(Mutex<Option<Child>>);
+pub struct StatusWatch(Arc<Mutex<Watch>>);
+
+#[derive(Default)]
+struct Watch {
+    child: Option<Child>,
+    /// Tells a reader thread that its process has been replaced.
+    run: u64,
+    /// By window label.
+    viewers: HashMap<String, Channel<Value>>,
+    /// So a second window does not start out empty.
+    last: Option<Value>,
+}
+
+impl Watch {
+    fn end(&mut self) {
+        self.run += 1;
+        self.last = None;
+        if let Some(mut child) = self.child.take() {
+            kill_tree(&mut child);
+        }
+    }
+}
+
+fn lock(watch: &Mutex<Watch>) -> MutexGuard<'_, Watch> {
+    watch.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 impl StatusWatch {
-    pub fn start(&self, app: &AppHandle, channel: Channel<Value>) -> Result<(), String> {
-        self.stop();
-        let mut child = prepare(app, Tool::WatchStatus)?
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|e| format!("engine_failed: {e}"))?;
-        let stdout = child.stdout.take().ok_or("engine_failed: no stdout")?;
-        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(child);
-        // Killing the child closes the pipe, which ends this thread.
-        thread::spawn(move || {
-            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-                if let Ok(value) = serde_json::from_str(&line)
-                    && channel.send(value).is_err()
-                {
-                    break;
-                }
-            }
-        });
+    pub fn start(&self, app: &AppHandle, viewer: &str, channel: Channel<Value>) -> Result<(), String> {
+        self.watch(viewer, channel, || prepare(app, Tool::WatchStatus))
+    }
+
+    fn watch(&self, viewer: &str, channel: Channel<Value>, command: impl FnOnce() -> Result<Command, String>) -> Result<(), String> {
+        let mut watch = lock(&self.0);
+        if watch.child.is_none() {
+            let mut child = command()?.stderr(Stdio::null()).spawn().map_err(|e| format!("engine_failed: {e}"))?;
+            let stdout = child.stdout.take().ok_or("engine_failed: no stdout")?;
+            watch.child = Some(child);
+            watch.run += 1;
+            let (shared, run) = (self.0.clone(), watch.run);
+            // Killing the child closes the pipe, which ends this thread.
+            thread::spawn(move || relay(&shared, run, BufReader::new(stdout)));
+        } else if let Some(last) = &watch.last {
+            let _ = channel.send(last.clone());
+        }
+        watch.viewers.insert(viewer.into(), channel);
         Ok(())
     }
 
-    pub fn stop(&self) {
-        if let Some(mut child) = self.0.lock().unwrap_or_else(|e| e.into_inner()).take() {
-            kill_tree(&mut child);
+    /// The process ends with its last viewer.
+    pub fn stop(&self, viewer: &str) {
+        let mut watch = lock(&self.0);
+        watch.viewers.remove(viewer);
+        if watch.viewers.is_empty() {
+            watch.end();
         }
+    }
+
+    pub fn stop_all(&self) {
+        let mut watch = lock(&self.0);
+        watch.viewers.clear();
+        watch.end();
+    }
+}
+
+fn relay(shared: &Mutex<Watch>, run: u64, output: impl BufRead) {
+    for line in output.lines().map_while(Result::ok) {
+        let Ok(value) = serde_json::from_str::<Value>(&line) else { continue };
+        let viewers: Vec<_> = {
+            let mut watch = lock(shared);
+            if watch.run != run {
+                return;
+            }
+            watch.last = Some(value.clone());
+            watch.viewers.values().cloned().collect()
+        };
+        for viewer in viewers {
+            let _ = viewer.send(value.clone());
+        }
+    }
+    // The engine stopped by itself: clear it, so the next viewer starts a new one.
+    let mut watch = lock(shared);
+    if watch.run == run {
+        watch.end();
     }
 }
 
@@ -198,6 +255,48 @@ mod tests {
         let error = run(shell("sleep 30 & wait"), Duration::from_millis(200)).unwrap_err();
         assert!(error.starts_with("timeout"), "{error}");
         assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn viewers_share_one_process_that_ends_with_the_last_of_them() {
+        let watch = StatusWatch::default();
+        let viewer = || {
+            let (sender, receiver) = std::sync::mpsc::channel();
+            let channel = Channel::new(move |_| {
+                let _ = sender.send(());
+                Ok(())
+            });
+            (channel, receiver)
+        };
+        let next = |receiver: &std::sync::mpsc::Receiver<()>| receiver.recv_timeout(Duration::from_secs(5)).unwrap();
+        let ((main, main_values), (menu, menu_values)) = (viewer(), viewer());
+
+        watch.watch("main", main, || Ok(shell("while :; do echo 1; sleep 0.1; done"))).unwrap();
+        next(&main_values);
+        watch.watch("menu", menu, || panic!("a second process was started")).unwrap();
+        next(&menu_values);
+
+        watch.stop("main");
+        while menu_values.try_recv().is_ok() {}
+        next(&menu_values);
+        assert!(lock(&watch.0).child.is_some());
+        watch.stop("menu");
+        assert!(lock(&watch.0).child.is_none());
+    }
+
+    #[test]
+    fn a_process_that_ended_by_itself_is_started_again() {
+        let watch = StatusWatch::default();
+        let quiet = || Channel::new(|_| Ok(()));
+        watch.watch("main", quiet(), || Ok(shell("echo 1"))).unwrap();
+        let started = Instant::now();
+        while lock(&watch.0).child.is_some() {
+            assert!(started.elapsed() < Duration::from_secs(5));
+            thread::sleep(Duration::from_millis(10));
+        }
+        watch.watch("main", quiet(), || Ok(shell("sleep 30"))).unwrap();
+        assert!(lock(&watch.0).child.is_some());
+        watch.stop_all();
     }
 
     #[test]
