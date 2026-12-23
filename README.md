@@ -50,7 +50,7 @@ brew tap virtuesky/cleanmac https://github.com/VirtueSky/MoleApp
 brew install --cask virtuesky/cleanmac/cleanmac
 ```
 
-**Cập nhật:** từ bản 1.2.1, app tự báo khi có bản mới. Mở **Cài đặt › Cập nhật** và bấm **Cập nhật**.
+**Cập nhật:** từ bản 1.2.2, app tự báo khi có bản mới. Mở **Cài đặt › Cập nhật** và bấm **Cập nhật**.
 Bạn vẫn có thể chạy lại lệnh `curl`, hoặc `brew update && brew upgrade --cask cleanmac` nếu cài bằng Homebrew.
 
 Các bản hiện tại chưa được Apple notarize. Cả hai cách đều kiểm tra SHA-256 và để app mở được mà không qua bước kiểm tra của Gatekeeper.
