@@ -8,6 +8,7 @@ cask "cleanmac" do
   desc "Review and clean caches, inspect disk usage and monitor system health"
   homepage "https://github.com/VirtueSky/MoleApp"
 
+  auto_updates true
   depends_on arch: :arm64
   depends_on macos: :tahoe
 

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "CleanMac",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "identifier": "io.github.virtuesky.cleanmac",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -30,5 +30,12 @@
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns"],
     "resources": ["resources/bridge.sh", "resources/mole/"],
     "macOS": { "minimumSystemVersion": "26.0", "hardenedRuntime": true }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/VirtueSky/MoleApp/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDE3NTM4QkUyNkE1RDNFQUIKUldTclBsMXE0b3RURjBzbWlEM2JYNmI2WnUrZUYvOURMdW9KMmRwRS9OSlFIcGJ4ZGVoUk9lMXYK",
+      "requireSignedVersion": true
+    }
   }
 }

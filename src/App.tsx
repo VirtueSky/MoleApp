@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { AppWindow, ChartPie, Code, History as HistoryIcon, LayoutDashboard, Settings as SettingsIcon, Sparkles, Zap } from "lucide-react";
+import { AppWindow, ArrowDownToLine, ChartPie, Code, History as HistoryIcon, LayoutDashboard, Settings as SettingsIcon, Sparkles, Zap } from "lucide-react";
 import { Apps, Disk, History, Settings } from "./features/Lists";
 import { Developer, Optimize, SmartClean } from "./features/Modules";
 import { Overview } from "./features/Overview";
+import { useUpdate } from "./features/Update";
 import { isDemo } from "./services/engine";
 
 const pages = [
@@ -25,6 +26,7 @@ const kept: Partial<Record<PageId, ReactNode>> = {
 export function App() {
   const [page, setPage] = useState<PageId>(() => pages.find(p => p.id === location.hash.slice(1))?.id ?? "overview");
   const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set([page]));
+  const update = useUpdate();
   const go = (id: PageId) => { setPage(id); setVisited(old => new Set(old).add(id)); };
   return (
     <div className={`flex h-full ${isDemo ? "demo" : ""}`}>
@@ -36,12 +38,16 @@ export function App() {
             <button key={id} className="nav" aria-current={page === id ? "page" : undefined} onClick={() => go(id)}><Icon size={17} />{label}</button>
           ))}
         </nav>
-        {isDemo && <p className="mt-auto px-2 text-xs muted">Bản xem thử, dữ liệu mẫu</p>}
+        <div className="mt-auto" />
+        {(update.state.name === "available" || update.state.name === "installing") && (
+          <button className="pill mb-2" onClick={() => go("settings")}><ArrowDownToLine size={15} />Có bản {update.state.version}</button>
+        )}
+        {isDemo && <p className="px-2 text-xs muted">Bản xem thử, dữ liệu mẫu</p>}
       </aside>
       <main className="min-w-0 flex-1">
         {page === "overview" && <Overview onClean={() => go("clean")} />}
         {page === "history" && <History />}
-        {page === "settings" && <Settings />}
+        {page === "settings" && <Settings update={update} />}
         {Object.entries(kept).map(([id, content]) => visited.has(id) && <div key={id} className="h-full" hidden={page !== id}>{content}</div>)}
       </main>
     </div>

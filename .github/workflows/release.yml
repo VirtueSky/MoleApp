@@ -25,7 +25,9 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          UPDATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
+          [[ -n "$UPDATE_KEY" ]] || { echo "::error::Secret TAURI_SIGNING_PRIVATE_KEY is missing: installed apps could not update"; exit 1; }
           version="$(jq -r .version src-tauri/tauri.conf.json)"
           [[ "${GITHUB_REF_NAME#v}" == "$version" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match app version $version"; exit 1; }
           missing=()
@@ -90,11 +92,16 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: npm run tauri -- build --target aarch64-apple-darwin
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri -- build --target aarch64-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":true}}'
       - name: Build without notarization
         if: steps.mode.outputs.signed == 'false'
-        env: { APPLE_SIGNING_IDENTITY: "-" }
-        run: npm run tauri -- build --target aarch64-apple-darwin
+        env:
+          APPLE_SIGNING_IDENTITY: "-"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri -- build --target aarch64-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":true}}'
       - name: Collect the build
         run: |
           app=src-tauri/target/aarch64-apple-darwin/release/bundle/macos/CleanMac.app
@@ -104,6 +111,17 @@ jobs:
           codesign --verify --deep --strict "$app"
           mkdir out
           cp src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg src-tauri/Cargo.lock out/
+      - name: Prepare the in-app update
+        run: |
+          package="$RUNNER_TEMP/CleanMac_${GITHUB_REF_NAME#v}_aarch64.app.tar.gz"
+          built=src-tauri/target/aarch64-apple-darwin/release/bundle/macos/CleanMac.app.tar.gz
+          cp "$built" "$package"
+          cp "$built.sig" "$package.sig"
+          mkdir "$RUNNER_TEMP/update"
+          tar -xzf "$package" -C "$RUNNER_TEMP/update"
+          codesign --verify --deep --strict "$RUNNER_TEMP/update/CleanMac.app"
+          node scripts/render-update.mjs "$GITHUB_REF_NAME" "$package" out/latest.json
+          cp "$package" out/
       - name: Verify notarization
         if: steps.mode.outputs.signed == 'true'
         run: |

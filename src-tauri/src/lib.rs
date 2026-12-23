@@ -6,14 +6,17 @@ mod engine;
 mod glass;
 mod job;
 mod plan;
+mod update;
 
 use tauri::Manager;
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(engine::StatusWatch::default())
         .manage(job::Job::default())
         .manage(commands::Session::default())
+        .manage(update::Found::default())
         .setup(|app| {
             let window = app.get_webview_window("main").ok_or("main window is missing")?;
             glass::install(&window)?;
@@ -34,6 +37,8 @@ pub fn run() {
             commands::reveal,
             commands::full_disk_access,
             commands::open_page,
+            update::check_update,
+            update::install_update,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start CleanMac")

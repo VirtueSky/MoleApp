@@ -7,6 +7,7 @@ import { formatBytes } from "../services/format";
 import type { AnalyzeEntry, AnalyzeResult, InstalledApp, Report } from "../services/types";
 import { useDiskAccess } from "./Modules";
 import { PlanFlow, ReportCard } from "./PlanFlow";
+import { UpdateRow, type UpdateControl } from "./Update";
 
 export function Disk() {
   // Folders from home down to the open one.
@@ -128,7 +129,7 @@ export const History = () => (
   </Page>
 );
 
-export function Settings() {
+export function Settings({ update }: { update: UpdateControl }) {
   const granted = useDiskAccess();
   return (
     <Page title="Cài đặt" subtitle={`CleanMac ${version} · GPL-3.0`}>
@@ -136,11 +137,10 @@ export function Settings() {
         <div className="row"><span className="flex-1"><b className="block">Truy cập toàn bộ ổ đĩa</b><span className="muted">
           {granted === undefined ? "Chưa kiểm tra được" : granted ? "Đã bật" : "Chưa bật. Thùng rác và dữ liệu của nhiều ứng dụng sẽ bị bỏ qua khi quét."}</span></span>
           <button className="pill" onClick={() => void openPage("full-disk-access")}>Mở Cài đặt</button></div>
-        <div className="row"><span className="flex-1"><b className="block">Phiên bản mới</b><span className="muted">Xem các bản phát hành trên GitHub</span></span>
-          <button className="pill" onClick={() => void openPage("releases")}>Mở trang</button></div>
+        <UpdateRow update={update} />
         <div className="row"><span className="flex-1"><b className="block">Giao diện</b><span className="muted">Theo thiết lập sáng, tối và độ trong suốt của macOS</span></span></div>
         <div className="row"><span className="flex-1"><b className="block">Engine</b><span className="muted">Dùng Mole CLI mã nguồn mở. CleanMac không phải sản phẩm chính thức của Mole.</span></span></div>
-        <div className="row"><span className="flex-1"><b className="block">Quyền riêng tư</b><span className="muted">CleanMac không gửi dữ liệu sử dụng.</span></span></div>
+        <div className="row"><span className="flex-1"><b className="block">Quyền riêng tư</b><span className="muted">CleanMac không gửi dữ liệu sử dụng. App chỉ kết nối GitHub để kiểm tra và tải bản mới.</span></span></div>
       </div>
     </Page>
   );

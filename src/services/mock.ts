@@ -1,4 +1,4 @@
-import type { AnalyzeResult, HistoryResult, InstalledApp, Module, OptimizeResult, OptimizeTask, Report, ScanItem, ScanPlan, StatusSnapshot } from "./types";
+import type { UpdateInfo, AnalyzeResult, HistoryResult, InstalledApp, Module, OptimizeResult, OptimizeTask, Report, ScanItem, ScanPlan, StatusSnapshot } from "./types";
 
 const GB = 1e9;
 const MB = 1e6;
@@ -67,6 +67,8 @@ export function mockReport(plan: ScanPlan, ids: number[]): Report {
 }
 export const mockTrash = (_path: string): Report =>
   ({ removed: 1, removedBytes: 1 * GB, hasUnknownSize: false, permanent: false, complete: true, kept: [], notes: [] });
+
+export const mockUpdate: UpdateInfo = { version: "9.9.9" };
 
 export const mockTasks: OptimizeTask[] = [
   { id: "cache_refresh", name: "Finder Cache Refresh", description: "", needsAdmin: false },

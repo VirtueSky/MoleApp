@@ -28,6 +28,17 @@ enum State {
     #[default]
     Idle,
     Running { child: Child, stop_at: Option<Instant> },
+    /// An app update is being installed.
+    Reserved,
+}
+
+/// Keeps every job from starting until it is dropped.
+pub struct Reservation<'a>(&'a Job);
+
+impl Drop for Reservation<'_> {
+    fn drop(&mut self) {
+        *self.0.lock() = State::Idle;
+    }
 }
 
 /// The one job that may run. Two engines at once could remove what the other
@@ -77,6 +88,15 @@ impl Job {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    pub fn reserve(&self) -> Result<Reservation<'_>, String> {
+        let mut state = self.lock();
+        if !matches!(*state, State::Idle) {
+            return Err("busy".into());
+        }
+        *state = State::Reserved;
+        Ok(Reservation(self))
+    }
+
     /// Asks the engine to stop. `run` returns what was finished until then.
     pub fn cancel(&self) {
         if let State::Running { child, stop_at } = &mut *self.lock()
@@ -104,7 +124,7 @@ impl Job {
 
         let (stdout, stderr) = {
             let mut state = self.lock();
-            if matches!(*state, State::Running { .. }) {
+            if !matches!(*state, State::Idle) {
                 return Err("busy".into());
             }
             let mut child = command.stderr(Stdio::piped()).spawn().map_err(|e| format!("engine_failed: {e}"))?;
@@ -254,6 +274,17 @@ mod tests {
         assert!(outcome.cancelled);
         assert_eq!(outcome.records, [["D", "/a"]]);
         assert!(job.run(request(r"printf '2\0E\0000\0'", None, LONG), |_| {}).is_ok());
+    }
+
+    #[test]
+    fn a_reservation_blocks_jobs_until_it_is_dropped() {
+        let job = Job::default();
+        let run = || job.run(request(r"printf '2\0E\0000\0'", None, LONG), |_| {}).err();
+        let reserved = job.reserve().ok().unwrap();
+        assert_eq!(run().as_deref(), Some("busy"));
+        assert_eq!(job.reserve().err().as_deref(), Some("busy"));
+        drop(reserved);
+        assert_eq!(run(), None);
     }
 
     #[test]

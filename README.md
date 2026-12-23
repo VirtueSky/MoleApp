@@ -50,7 +50,8 @@ brew tap virtuesky/cleanmac https://github.com/VirtueSky/MoleApp
 brew install --cask virtuesky/cleanmac/cleanmac
 ```
 
-**Cập nhật:** chạy lại lệnh `curl`, hoặc `brew update && brew upgrade --cask cleanmac` nếu cài bằng Homebrew.
+**Cập nhật:** từ bản 1.2.0, app tự báo khi có bản mới. Mở **Cài đặt › Cập nhật** và bấm **Cập nhật**.
+Bạn vẫn có thể chạy lại lệnh `curl`, hoặc `brew update && brew upgrade --cask cleanmac` nếu cài bằng Homebrew.
 
 Các bản hiện tại chưa được Apple notarize. Cả hai cách đều kiểm tra SHA-256 và để app mở được mà không qua bước kiểm tra của Gatekeeper.
 
@@ -69,9 +70,11 @@ npm run tauri dev                    # cần Mac và Rust
 App chỉ được build khi push tag phiên bản (`1.0.1` hoặc `v1.0.1`), và tag phải khớp `version` trong `src-tauri/tauri.conf.json`.
 Push code hoặc mở PR chỉ chạy type-check và test, gồm cả test engine trên máy macOS. Khi chưa có secret của Apple, bản phát hành chưa được notarize.
 
-1. Để notarize (không bắt buộc): tạo environment `release` với các secret `APPLE_CERTIFICATE` (file .p12 dạng base64), `APPLE_CERTIFICATE_PASSWORD`,
+1. Bắt buộc: secret `TAURI_SIGNING_PRIVATE_KEY` chứa khóa ký bản cập nhật, khớp với `pubkey` trong `src-tauri/tauri.conf.json`.
+   Hãy sao lưu khóa này. Nếu mất, các máy đã cài sẽ không cập nhật trong app được nữa.
+2. Để notarize (không bắt buộc): tạo environment `release` với các secret `APPLE_CERTIFICATE` (file .p12 dạng base64), `APPLE_CERTIFICATE_PASSWORD`,
    `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific password), `APPLE_TEAM_ID`.
-2. Push tag phiên bản. Workflow build, publish release công khai ngay, rồi tự cập nhật `Casks/cleanmac.rb` trên `main`.
+3. Push tag phiên bản. Workflow build, publish release công khai ngay, rồi tự cập nhật `Casks/cleanmac.rb` trên `main`.
 
 ## Giấy phép
 

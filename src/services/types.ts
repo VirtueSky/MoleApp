@@ -44,3 +44,6 @@ export interface Progress { count: number; bytes: number; text: string | null }
 export interface OptimizeTask { id: string; name: string; description: string; needsAdmin: boolean }
 export type Outcome = "applied" | "unchanged" | "skipped" | "unavailable" | "attention" | "failed";
 export interface OptimizeResult { results: { id: string; outcome: Outcome; detail: string }[]; cancelled: boolean }
+
+export interface UpdateInfo { version: string }
+export interface DownloadProgress { done: number; total: number | null }
