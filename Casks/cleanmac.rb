@@ -1,13 +1,14 @@
 # Generated from packaging/cleanmac.rb.template by .github/workflows/cask.yml. Do not edit.
 cask "cleanmac" do
-  version "1.1.0"
-  sha256 "b184b4d6c920711bd9cd49642532490e814ca35244270171bc513870fa5e0223"
+  version "1.2.2"
+  sha256 "cbebd53ffeee23859bfc89a822f9a868ec9fd67f75e97e8e27f4c7500198a9dd"
 
   url "https://github.com/VirtueSky/MoleApp/releases/download/#{version}/CleanMac_#{version}_aarch64.dmg"
   name "CleanMac"
   desc "Review and clean caches, inspect disk usage and monitor system health"
   homepage "https://github.com/VirtueSky/MoleApp"
 
+  auto_updates true
   depends_on arch: :arm64
   depends_on macos: :tahoe
 
