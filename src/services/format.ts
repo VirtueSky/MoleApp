@@ -1,4 +1,4 @@
-import type { ScanItem } from "./types";
+import type { BatteryStatus, ScanItem } from "./types";
 
 /** Decimal units, matching Finder. */
 export function formatBytes(bytes: number | null): string {
@@ -9,6 +9,27 @@ export function formatBytes(bytes: number | null): string {
   while (value >= 1000 && unit < units.length - 1) { value /= 1000; unit++; }
   return `${unit === 0 || value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
 }
+
+const batteryStates: Record<string, string> = {
+  charging: "Đang sạc", discharging: "Đang dùng pin", charged: "Đã sạc đầy",
+  "finishing charge": "Sắp sạc đầy", "ac attached": "Đang cắm nguồn, không sạc",
+};
+/** The engine passes on the wording of `pmset`; unknown wording is shown as is. */
+export const batteryState = (status: string) =>
+  !status || status === "Unknown" ? "Chưa rõ" : batteryStates[status.toLowerCase()] ?? status;
+
+/** Time until empty or full, or null while macOS has no estimate. */
+export function batteryTime(left: string): string | null {
+  const match = /^(\d+):(\d{2})$/.exec(left);
+  if (!match) return null;
+  const [hours, minutes] = [Number(match[1]), Number(match[2])];
+  if (hours + minutes === 0) return null;
+  return [hours && `${hours} giờ`, minutes && `${minutes} phút`].filter(Boolean).join(" ");
+}
+
+/** The Mac's own battery. A UPS is listed too, but without cycles or capacity. */
+export const mainBattery = (batteries: BatteryStatus[] | null) =>
+  batteries?.find(b => b.cycle_count > 0 || b.capacity > 0) ?? batteries?.[0];
 
 /** Low-risk items the engine itself would pick start selected. */
 export const defaultSelection = (items: ScanItem[]): Set<number> =>
