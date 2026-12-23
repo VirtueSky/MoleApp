@@ -19,7 +19,7 @@ Yêu cầu: Apple Silicon, macOS 26 trở lên.
 
 ## Chức năng
 
-- **Tổng quan:** CPU, bộ nhớ, ổ đĩa, pin, mạng theo thời gian thực. Bấm vào CPU, bộ nhớ, ổ đĩa hoặc pin để xem chi tiết.
+- **Tổng quan:** CPU, bộ nhớ, ổ đĩa, pin, mạng theo thời gian thực. Bấm vào CPU, bộ nhớ, ổ đĩa hoặc pin để xem chi tiết. Trang Bộ nhớ liệt kê mọi tiến trình và bộ nhớ đang dùng.
 - **Thanh menu:** xem nhanh ổ đĩa, bộ nhớ, CPU, pin, mạng. Đóng cửa sổ thì app vẫn chạy ở đây; tắt được trong Cài đặt.
 - **Dọn thông minh:** quét, xem, chọn từng mục rồi mới xóa.
 - **Phân tích ổ đĩa:** mở từng thư mục, chuyển mục không cần vào Thùng rác.

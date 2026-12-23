@@ -1,7 +1,7 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import * as mock from "./mock";
-import type { AnalyzeResult, HistoryResult, InstalledApp, MenuSettings, Module, OptimizeResult, OptimizeTask, Progress, Report, ScanPlan, StatusSnapshot, UpdateInfo, DownloadProgress } from "./types";
+import type { AnalyzeResult, HistoryResult, InstalledApp, MemoryProcess, MenuSettings, Module, OptimizeResult, OptimizeTask, Progress, Report, ScanPlan, StatusSnapshot, UpdateInfo, DownloadProgress } from "./types";
 
 /** True in a plain browser, where every value is sample data. */
 export const isDemo = !isTauri();
@@ -19,6 +19,17 @@ function call<T, P = Progress>(command: string, sample: () => T, args: Record<st
 }
 
 export const listApps = () => call<InstalledApp[]>("list_apps", () => mock.mockApps);
+export const listProcesses = () => call<MemoryProcess[]>("list_processes", mock.mockProcesses);
+const icons = new Map<string, Promise<string | null>>();
+/** The real icon of an app that an earlier list showed; null if there is none. */
+export function appIcon(path: string): Promise<string | null> {
+  let icon = icons.get(path);
+  if (!icon) {
+    icon = call<string | null>("app_icon", () => mock.mockIcon(path), { path }).catch(() => { icons.delete(path); return null; });
+    icons.set(path, icon);
+  }
+  return icon;
+}
 export const getHistory = () => call<HistoryResult>("get_history", () => mock.mockHistory);
 export const analyze = (path?: string) => call<AnalyzeResult>("analyze", () => mock.mockAnalyze(path), { path: path ?? null });
 export const trashItem = (path: string) => call<Report>("trash", () => mock.mockTrash(path), { path }, () => {});

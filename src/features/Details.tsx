@@ -1,8 +1,9 @@
-import { type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ChartPie } from "lucide-react";
-import { Meter, Notice, Page } from "../components/ui";
-import { batteryState, batteryTime, formatBytes, mainBattery } from "../services/format";
-import type { DiskStatus, StatusSnapshot } from "../services/types";
+import { AppIcon, Meter, Notice, Page } from "../components/ui";
+import { errorText, listProcesses, watchVisible } from "../services/engine";
+import { batteryState, batteryTime, formatBytes, formatMemory, mainBattery } from "../services/format";
+import type { DiskStatus, MemoryProcess, StatusSnapshot } from "../services/types";
 
 interface DetailProps { status: StatusSnapshot; onBack: () => void }
 
@@ -48,7 +49,7 @@ export function ProcessRows({ processes }: { processes: StatusSnapshot["top_proc
   return (processes ?? []).slice(0, 5).map(p => (
     <div className="row" key={p.pid}><span className="min-w-0 flex-1 truncate">{p.name}</span>
       <span className="w-20 text-right tabular-nums">{p.cpu.toFixed(1)}%</span>
-      <span className="w-24 text-right tabular-nums muted">{formatBytes(p.memory_bytes ?? null)}</span></div>
+      <span className="w-24 text-right tabular-nums muted">{formatMemory(p.memory_bytes ?? null)}</span></div>
   ));
 }
 
@@ -94,22 +95,71 @@ const pressures: Record<string, { text: string; color: string }> = {
   critical: { text: "Rất cao", color: "var(--danger)" },
 };
 
+/** Reads again three seconds after each answer, while the window can be seen. */
+function useProcesses() {
+  const [list, setList] = useState<MemoryProcess[]>();
+  const [error, setError] = useState<string>();
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let round = 0;
+    const read = async (current: number) => {
+      try {
+        const found = await listProcesses();
+        if (current === round) { setList(found); setError(undefined); }
+      } catch (e) { if (current === round) setError(errorText(e)); }
+      if (current === round) timer = setTimeout(() => void read(current), 3000);
+    };
+    const stop = () => { round++; clearTimeout(timer); };
+    const unwatch = watchVisible(visible => { stop(); if (visible) void read(round); });
+    return () => { unwatch(); stop(); };
+  }, []);
+  return { list, error };
+}
+
+function MemoryProcesses() {
+  const { list, error } = useProcesses();
+  return (
+    <div className="card solid overflow-hidden">
+      <div className="px-4 pt-4 pb-3">
+        <h2 className="flex font-semibold"><span className="flex-1">Đang dùng bộ nhớ</span>
+          {list && <span className="font-normal muted">{list.length} tiến trình</span>}</h2>
+        <p className="text-xs muted">Một ứng dụng có thể gồm nhiều tiến trình. Số của tiến trình hệ thống là gần đúng.</p>
+        {error && <p role="status" style={{ color: "var(--warn)" }}>Không cập nhật được danh sách. {error}</p>}
+      </div>
+      {!list ? !error && <p className="px-4 pb-4 muted">Đang tải…</p> : (
+        <div className="max-h-88 overflow-y-auto" tabIndex={0} role="region" aria-label="Tiến trình đang dùng bộ nhớ" style={{ borderTop: "1px solid var(--line)" }}>
+          <table className="processes">
+            <thead><tr><th scope="col">Tên</th><th scope="col">PID</th><th scope="col">Bộ nhớ</th></tr></thead>
+            <tbody>{list.map(p => (
+              <tr key={p.pid}>
+                <td><span className="flex items-center gap-3"><AppIcon path={p.app} /><span className="truncate" title={p.name}>{p.name}</span></span></td>
+                <td className="muted">{p.pid}</td><td className="font-semibold">{formatMemory(p.bytes)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MemoryDetail({ status, onBack }: DetailProps) {
   const { memory } = status;
   const pressure = pressures[memory.pressure];
   return (
-    <DetailPage title="Bộ nhớ" subtitle={`Tổng ${formatBytes(memory.total)}`} onBack={onBack}>
-      <Hero value={`${Math.round(memory.used_percent)}%`} note={`đã dùng ${formatBytes(memory.used)}`} percent={memory.used_percent} label="Bộ nhớ đã dùng" />
+    <DetailPage title="Bộ nhớ" subtitle={`Tổng ${formatMemory(memory.total)}`} onBack={onBack}>
+      <Hero value={`${Math.round(memory.used_percent)}%`} note={`đã dùng ${formatMemory(memory.used)}`} percent={memory.used_percent} label="Bộ nhớ đã dùng" />
       <Facts>
         <Fact name="Áp lực bộ nhớ" hint="Cho biết máy có đang thiếu bộ nhớ không, chính xác hơn phần trăm đã dùng" color={pressure?.color}>
           {pressure?.text ?? "Chưa rõ"}
         </Fact>
-        <Fact name="Còn dùng được">{formatBytes(memory.available)}</Fact>
-        <Fact name="Bộ nhớ đệm của file" hint="macOS lấy lại được khi ứng dụng cần">{formatBytes(memory.cached || null)}</Fact>
+        <Fact name="Còn dùng được">{formatMemory(memory.available)}</Fact>
+        <Fact name="Bộ nhớ đệm của file" hint="macOS lấy lại được khi ứng dụng cần">{formatMemory(memory.cached || null)}</Fact>
         <Fact name="Swap đã dùng" hint="Phần dữ liệu tạm chuyển từ bộ nhớ sang ổ đĩa">
-          {memory.swap_total > 0 ? `${formatBytes(memory.swap_used)} / ${formatBytes(memory.swap_total)}` : "Không dùng"}
+          {memory.swap_total > 0 ? `${formatMemory(memory.swap_used)} / ${formatMemory(memory.swap_total)}` : "Không dùng"}
         </Fact>
       </Facts>
+      <MemoryProcesses />
     </DetailPage>
   );
 }

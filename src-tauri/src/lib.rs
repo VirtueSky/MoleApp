@@ -4,9 +4,11 @@ compile_error!("CleanMac supports macOS only");
 mod commands;
 mod engine;
 mod glass;
+mod icon;
 mod job;
 mod menu;
 mod plan;
+mod processes;
 mod update;
 
 use tauri::Manager;
@@ -36,6 +38,8 @@ pub fn run() {
             commands::stop_status,
             commands::analyze,
             commands::list_apps,
+            commands::app_icon,
+            commands::list_processes,
             commands::get_history,
             commands::scan,
             commands::apply,

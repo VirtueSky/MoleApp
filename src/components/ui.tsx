@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { errorText } from "../services/engine";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AppWindow } from "lucide-react";
+import { appIcon, errorText } from "../services/engine";
 
 export function Page({ title, subtitle, action, children }: { title: string; subtitle: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -19,6 +20,29 @@ export function Meter({ value, label }: { value: number; label: string }) {
     <div className="bar" role="progressbar" aria-label={label} aria-valuenow={Math.round(percent)} aria-valuemin={0} aria-valuemax={100}>
       <i style={{ width: `${percent}%` }} />
     </div>
+  );
+}
+
+/** The app's own icon, read once its row scrolls into view. Without one, a generic window. */
+export function AppIcon({ path }: { path: string | null }) {
+  const [icon, setIcon] = useState<string | null>(null);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    setIcon(null);
+    if (!path || !box.current) return;
+    let active = true;
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      observer.disconnect();
+      void appIcon(path).then(found => { if (active) setIcon(found); });
+    });
+    observer.observe(box.current);
+    return () => { active = false; observer.disconnect(); };
+  }, [path]);
+  return (
+    <span ref={box} aria-hidden className="grid size-7 shrink-0 place-items-center">
+      {icon ? <img src={icon} alt="" className="size-7" draggable={false} /> : <AppWindow size={20} color="var(--accent)" />}
+    </span>
   );
 }
 

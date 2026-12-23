@@ -2,7 +2,7 @@
 //! make the app act on a path the engine did not report first.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     os::unix::fs::MetadataExt,
     path::Path,
@@ -16,8 +16,10 @@ use tauri::{AppHandle, Manager, State, WebviewWindow, ipc::Channel};
 
 use crate::{
     engine::{self, StatusWatch, Tool},
+    icon,
     job::{Job, Outcome, Request, unique_id},
     plan::{self, Module, Plan, Record},
+    processes,
 };
 
 const SCAN_LIMIT: Duration = Duration::from_secs(20 * 60);
@@ -35,6 +37,8 @@ pub struct Session {
     plans: Mutex<HashMap<Module, Plan>>,
     entries: Mutex<HashMap<String, Entry>>,
     apps: Mutex<Vec<String>>,
+    /// Apps that running processes belong to. Only their icons can be asked for.
+    running: Mutex<HashSet<String>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -100,6 +104,24 @@ pub async fn list_apps(app: AppHandle) -> Result<Value, String> {
     let paths = result.as_array().into_iter().flatten().filter_map(|a| a["path"].as_str()).map(String::from).collect();
     *lock(&app.state::<Session>().apps) = paths;
     Ok(result)
+}
+
+/// The icon of an app that a list showed, or nothing if macOS has none.
+#[tauri::command]
+pub async fn app_icon(app: AppHandle, path: String) -> Result<Option<String>, String> {
+    let session = app.state::<Session>();
+    if !lock(&session.apps).contains(&path) && !lock(&session.running).contains(&path) {
+        return Err("unknown_path".into());
+    }
+    blocking(move || Ok(icon::data_url(&path))).await
+}
+
+#[tauri::command]
+pub async fn list_processes(app: AppHandle) -> Result<Value, String> {
+    let handle = app.clone();
+    let list = blocking(move || processes::list(&handle)).await?;
+    lock(&app.state::<Session>().running).extend(list.iter().filter_map(|p| p.app.clone()));
+    Ok(list.iter().map(|p| json!({ "pid": p.pid, "name": p.name, "app": p.app, "bytes": p.bytes })).collect())
 }
 
 #[tauri::command]

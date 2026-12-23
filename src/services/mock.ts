@@ -1,6 +1,7 @@
-import type { UpdateInfo, AnalyzeResult, HistoryResult, InstalledApp, Module, OptimizeResult, OptimizeTask, Report, ScanItem, ScanPlan, StatusSnapshot } from "./types";
+import type { UpdateInfo, AnalyzeResult, HistoryResult, InstalledApp, MemoryProcess, Module, OptimizeResult, OptimizeTask, Report, ScanItem, ScanPlan, StatusSnapshot } from "./types";
 
 const GB = 1e9;
+const GiB = 1024 ** 3;
 const MB = 1e6;
 
 export function mockStatus(tick: number): StatusSnapshot {
@@ -13,8 +14,8 @@ export function mockStatus(tick: number): StatusSnapshot {
       load1: 2.4, load5: 2.9, load15: 3.1, core_count: 12, p_core_count: 8, e_core_count: 4,
     },
     memory: {
-      used: 14.8 * GB, total: 24 * GB, available: 9.2 * GB, used_percent: 61.7 + wave, cached: 5.3 * GB,
-      swap_used: 0.4 * GB, swap_total: 2 * GB, pressure: "normal",
+      used: 14.8 * GiB, total: 24 * GiB, available: 9.2 * GiB, used_percent: 61.7 + wave, cached: 5.3 * GiB,
+      swap_used: 0.4 * GiB, swap_total: 2 * GiB, pressure: "normal",
     },
     disks: [
       { mount: "/", device: "/dev/disk3s1s1", used: 338 * GB, total: 494 * GB, used_percent: 68.4, fstype: "apfs", external: false, smart_status: "verified", purgeable: 21 * GB },
@@ -26,11 +27,27 @@ export function mockStatus(tick: number): StatusSnapshot {
     network: [{ name: "en0", rx_rate_mbs: 3.2 + wave, tx_rate_mbs: 0.6 }],
     trash_size: 1.8 * GB,
     top_processes: [
-      { pid: 812, name: "Xcode", cpu: 38.2, memory_bytes: 3.1 * GB },
-      { pid: 640, name: "Safari", cpu: 12.6, memory_bytes: 1.7 * GB },
-      { pid: 233, name: "WindowServer", cpu: 8.1, memory_bytes: 0.6 * GB },
+      { pid: 812, name: "Xcode", cpu: 38.2, memory_bytes: 3.1 * GiB },
+      { pid: 640, name: "Safari", cpu: 12.6, memory_bytes: 1.7 * GiB },
+      { pid: 233, name: "WindowServer", cpu: 8.1, memory_bytes: 0.6 * GiB },
     ],
   };
+}
+
+const running: [name: string, app: string | null, megabytes: number][] = [
+  ["Xcode", "/Applications/Xcode.app", 3174], ["Google Chrome Helper (Renderer)", "/Applications/Google Chrome.app", 1420],
+  ["Safari", "/Applications/Safari.app", 1240], ["Figma", "/Applications/Figma.app", 986], ["WindowServer", null, 640],
+  ["Slack Helper (Renderer)", "/Applications/Slack.app", 612], ["Google Chrome", "/Applications/Google Chrome.app", 540],
+  ["Finder", "/System/Library/CoreServices/Finder.app", 212], ["Slack", "/Applications/Slack.app", 188], ["mds_stores", null, 164],
+  ["Mail", "/System/Applications/Mail.app", 141], ["Notes", "/System/Applications/Notes.app", 96], ["Dock", "/System/Library/CoreServices/Dock.app", 74],
+  ["coreaudiod", null, 38], ["launchd", null, 21], ["zsh", null, 4],
+];
+export const mockProcesses = (): MemoryProcess[] => running.map(([name, app, size], i) => ({ pid: 300 + i * 37, name, app, bytes: size * MB }));
+/** A coloured tile in place of the real icon. */
+export function mockIcon(path: string): string {
+  const name = path.split("/").at(-1) ?? "";
+  const hue = [...name].reduce((sum, c) => sum + c.charCodeAt(0) * 7, 0) % 360;
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="6" fill="hsl(${hue} 65% 45%)"/><text x="14" y="19" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="white">${name[0]}</text></svg>`)}`;
 }
 
 type Row = [category: string, label: string, path: string, bytes: number | null, over?: Partial<ScanItem>];

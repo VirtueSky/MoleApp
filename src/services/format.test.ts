@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batteryState, batteryTime, defaultSelection, formatBytes, groupItems, mainBattery, mainDisk, networkRates, sizeText, summarize } from "./format";
+import { batteryState, batteryTime, defaultSelection, formatBytes, formatMemory, groupItems, mainBattery, mainDisk, networkRates, sizeText, summarize } from "./format";
 import type { ScanItem } from "./types";
 
 const item = (id: number, over: Partial<ScanItem> = {}): ScanItem => ({
@@ -15,6 +15,14 @@ describe("formatBytes", () => {
     expect(formatBytes(null)).toBe("Chưa rõ");
     expect(sizeText({ bytes: 0, hasUnknownSize: true })).toBe("chưa rõ dung lượng");
     expect(sizeText({ bytes: 1500, hasUnknownSize: true })).toBe("ít nhất 1.5 KB");
+  });
+});
+
+describe("formatMemory", () => {
+  it("shows a 24 GB Mac as 24 GB", () => {
+    expect(formatMemory(24 * 1024 ** 3)).toBe("24.0 GB");
+    expect(formatMemory(345 * 1024 ** 2)).toBe("345 MB");
+    expect(formatMemory(null)).toBe("Chưa rõ");
   });
 });
 

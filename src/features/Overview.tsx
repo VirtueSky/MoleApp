@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { ArrowDown, ArrowUp, BatteryMedium, ChevronRight, Cpu, HardDrive, MemoryStick, Network, Sparkles, type LucideIcon } from "lucide-react";
 import { Meter, Notice, Page } from "../components/ui";
-import { batteryState, formatBytes, mainBattery, mainDisk, networkRates } from "../services/format";
+import { batteryState, formatBytes, formatMemory, mainBattery, mainDisk, networkRates } from "../services/format";
 import { BatteryDetail, CpuDetail, DiskDetail, MemoryDetail, ProcessRows } from "./Details";
 import { useStatus } from "./useStatus";
 
@@ -65,7 +65,7 @@ export function Overview({ detail, onDetail, onClean, onAnalyze }: {
           <LinkCard icon={MemoryStick} title="Bộ nhớ" className="col-span-2" onOpen={() => onDetail("memory")}>
             <p className="my-2 text-2xl font-bold">{Math.round(status.memory.used_percent)}%</p>
             <Meter value={status.memory.used_percent} label="Bộ nhớ" />
-            <p className="mt-2 muted">{formatBytes(status.memory.used)} / {formatBytes(status.memory.total)}</p>
+            <p className="mt-2 muted">{formatMemory(status.memory.used)} / {formatMemory(status.memory.total)}</p>
           </LinkCard>
           {battery && (
             <LinkCard icon={BatteryMedium} title="Pin" className="col-span-2" onOpen={() => onDetail("battery")}>

@@ -103,7 +103,7 @@ pub fn run_json(app: &AppHandle, tool: Tool, timeout: Duration) -> Result<Value,
     serde_json::from_slice(&output).map_err(|e| format!("engine_failed: invalid JSON ({e})"))
 }
 
-fn run(mut command: Command, timeout: Duration) -> Result<Vec<u8>, String> {
+pub fn run(mut command: Command, timeout: Duration) -> Result<Vec<u8>, String> {
     let mut child = command
         .stderr(Stdio::piped())
         .spawn()

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { version } from "../../package.json";
-import { AppWindow, ArrowLeft, ChevronRight, File, Folder, FolderSearch, Search, Trash2 } from "lucide-react";
-import { Loaded, Meter, Notice, Page } from "../components/ui";
+import { ArrowLeft, ChevronRight, File, Folder, FolderSearch, Search, Trash2 } from "lucide-react";
+import { AppIcon, Loaded, Meter, Notice, Page } from "../components/ui";
 import { analyze, errorText, getHistory, listApps, openPage, reveal, trashItem } from "../services/engine";
 import { formatBytes } from "../services/format";
 import type { AnalyzeEntry, AnalyzeResult, InstalledApp, Report } from "../services/types";
@@ -98,7 +98,7 @@ export function Apps() {
         const shown = apps.filter(a => a.name.toLowerCase().includes(query.trim().toLowerCase()));
         return shown.length === 0 ? <Notice>Không tìm thấy ứng dụng.</Notice> : (
           <div className="card solid overflow-hidden">{shown.map(a => (
-            <div className="row" key={a.path}><AppWindow size={20} color="var(--accent)" />
+            <div className="row" key={a.path}><AppIcon path={a.path} />
               <span className="min-w-0 flex-1"><span className="block font-medium">{a.name}</span><span className="block truncate text-xs muted">{a.bundle_id}</span></span>
               <span className="tag muted">{a.source}</span><span className="w-20 text-right font-semibold">{a.size}</span>
               <button className="icon" title="Hiện trong Finder" aria-label={`Hiện ${a.name} trong Finder`} onClick={() => void reveal(a.path)}><FolderSearch size={16} /></button>

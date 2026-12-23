@@ -1,12 +1,16 @@
 import type { BatteryStatus, DiskStatus, ScanItem, StatusSnapshot } from "./types";
 
 /** Decimal units, matching Finder. */
-export function formatBytes(bytes: number | null): string {
+export const formatBytes = (bytes: number | null) => format(bytes, 1000);
+/** Binary units, matching Activity Monitor and the size Apple gives for memory. */
+export const formatMemory = (bytes: number | null) => format(bytes, 1024);
+
+function format(bytes: number | null, step: number): string {
   if (bytes === null) return "Chưa rõ";
   const units = ["B", "KB", "MB", "GB", "TB"];
   let value = bytes;
   let unit = 0;
-  while (value >= 1000 && unit < units.length - 1) { value /= 1000; unit++; }
+  while (value >= step && unit < units.length - 1) { value /= step; unit++; }
   return `${unit === 0 || value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
 }
 

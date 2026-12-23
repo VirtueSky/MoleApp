@@ -3,7 +3,7 @@ import { AppWindow, ArrowDown, ArrowUp, BatteryMedium, ChevronRight, Cpu, HardDr
 import { Meter } from "../components/ui";
 import { applyAppearance, loadAppearance } from "../services/appearance";
 import { closePanel, errorText, openMain, quitApp, watchVisible } from "../services/engine";
-import { batteryState, formatBytes, mainBattery, mainDisk, networkRates } from "../services/format";
+import { batteryState, formatBytes, formatMemory, mainBattery, mainDisk, networkRates } from "../services/format";
 import { useStatus } from "./useStatus";
 
 function Tile({ icon: Icon, title, value, note, percent, wide, onOpen, children }: {
@@ -57,7 +57,7 @@ export function MenuPanel() {
         <Tile icon={Cpu} title="CPU" onOpen={() => open("cpu")} percent={status?.cpu.usage}
           value={status && `${Math.round(status.cpu.usage)}%`} note={status && `${status.cpu.core_count} nhân`} />
         <Tile icon={MemoryStick} title="Bộ nhớ" onOpen={() => open("memory")} percent={status?.memory.used_percent}
-          value={status && `${Math.round(status.memory.used_percent)}%`} note={status && formatBytes(status.memory.used)} />
+          value={status && `${Math.round(status.memory.used_percent)}%`} note={status && formatMemory(status.memory.used)} />
         {battery && <Tile icon={BatteryMedium} title="Pin" onOpen={() => open("battery")} percent={battery.percent}
           value={`${Math.round(battery.percent)}%`} note={batteryState(battery.status)} />}
         <Tile wide={!battery} icon={Network} title="Mạng">

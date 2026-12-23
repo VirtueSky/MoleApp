@@ -34,6 +34,9 @@ export interface BatteryStatus {
   percent: number; status: string; time_left: string; health: string; cycle_count: number; capacity: number;
 }
 
+/** `app` is the bundle the process runs from. */
+export interface MemoryProcess { pid: number; name: string; app: string | null; bytes: number }
+
 export interface AnalyzeEntry { name: string; path: string; size: number; is_dir: boolean }
 export interface AnalyzeResult { path: string; scan_status: string; total_size: number; entries: AnalyzeEntry[] | null }
 
