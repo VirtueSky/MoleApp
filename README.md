@@ -5,6 +5,18 @@ CleanMac là dự án độc lập, không phải sản phẩm chính thức c�
 
 Yêu cầu: Apple Silicon, macOS 26 trở lên.
 
+![Trang Tổng quan của CleanMac](docs/screenshots/overview.webp)
+
+| Dọn thông minh: chọn từng mục | Báo cáo sau khi dọn |
+| --- | --- |
+| ![Danh sách mục có thể dọn](docs/screenshots/clean.webp) | ![Báo cáo các mục đã xóa và được giữ lại](docs/screenshots/report.webp) |
+| **Phân tích ổ đĩa** | **Gỡ ứng dụng kèm file còn sót** |
+| ![Các thư mục chiếm nhiều dung lượng](docs/screenshots/disk.webp) | ![Chọn file xóa cùng ứng dụng](docs/screenshots/uninstall.webp) |
+| **Dọn file build của dự án** | **Giao diện tối** |
+| ![Các thư mục build của dự án cũ](docs/screenshots/developer.webp) | ![Trang Tổng quan ở giao diện tối](docs/screenshots/overview-dark.webp) |
+
+*Ảnh chụp bản xem thử với dữ liệu mẫu. Trên máy Mac, nền kính và phông chữ theo hệ thống nên có thể hơi khác.*
+
 ## Chức năng
 
 - **Tổng quan:** CPU, bộ nhớ, ổ đĩa, mạng theo thời gian thực.
