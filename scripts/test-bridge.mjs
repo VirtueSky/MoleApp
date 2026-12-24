@@ -94,6 +94,22 @@ step("clean removes only what was approved", async ({ root, home, put, run, test
   assert.ok(has(unwanted));
 });
 
+step("clean offers the Dew cache but never its Accounts folder", async ({ home, put, run }) => {
+  const dew = join(home, "Library/Caches/Dew");
+  const cache = put("Library/Caches/Dew/blob");
+  // It may hold sign-in state, so it must not go along with the cache around it.
+  const account = put("Library/Caches/Dew/Accounts/one/entry");
+  const scan = await run("scan", "clean");
+  assert.deepEqual(scan.rows.map(r => r.path).filter(path => path === dew || path.startsWith(`${dew}/`)), [cache]);
+  assert.equal(row(scan, cache).kind, "delete");
+  assert.ok(has(cache) && has(account));
+
+  const approved = [row(scan, cache), ...[dew, dirname(dirname(account)), account].map(identify)];
+  const apply = await run("apply", "clean", [], approved);
+  assert.deepEqual(apply.removed, [cache]);
+  assert.ok(!has(cache) && has(account));
+});
+
 step("purge removes only the approved project folder", async ({ root, home, put, run, testTrash }) => {
   const old = new Date(Date.now() - 90 * 86400e3);
   const modules = ["one", "two"].map(name => {
